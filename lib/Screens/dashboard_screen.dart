@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'transaction_screen.dart';
+
 String formatRupiah(String angka) {
   int nilai = int.tryParse(angka) ?? 0;
 
@@ -129,6 +131,19 @@ class DashboardScreen extends StatelessWidget {
                   "tambah tabungan agar target tercapai.",
                 ),
               ),
+            ),
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TransactionScreen(),
+                  ),
+                );
+              },
+              child: const Text("Tambah Transaksi"),
             ),
           ],
         ),
