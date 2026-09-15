@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/transaction_service.dart';
+
 class TransactionScreen extends StatefulWidget {
   const TransactionScreen({super.key});
 
@@ -9,8 +11,8 @@ class TransactionScreen extends StatefulWidget {
 
 class _TransactionScreenState extends State<TransactionScreen> {
   final TextEditingController nameController = TextEditingController();
+
   final TextEditingController amountController = TextEditingController();
-  List<Map<String, String>> transactions = [];
 
   String selectedCategory = "Makanan";
 
@@ -23,18 +25,27 @@ class _TransactionScreenState extends State<TransactionScreen> {
   ];
 
   void saveTransaction() {
-    setState(() {
-      transactions.add({
-        "name": nameController.text,
+    if (nameController.text.isEmpty || amountController.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Isi data transaksi dulu")));
 
-        "amount": amountController.text,
+      return;
+    }
 
-        "category": selectedCategory,
-      });
-    });
+    TransactionService.addTransaction(
+      name: nameController.text,
+
+      amount: int.parse(amountController.text),
+
+      category: selectedCategory,
+    );
 
     nameController.clear();
+
     amountController.clear();
+
+    setState(() {});
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Transaksi berhasil disimpan")),
@@ -55,6 +66,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
           children: [
             const Text(
               "Catat pengeluaran kamu",
+
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
@@ -90,7 +102,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
             const SizedBox(height: 15),
 
-            DropdownButtonFormField(
+            DropdownButtonFormField<String>(
               value: selectedCategory,
 
               decoration: const InputDecoration(
@@ -122,19 +134,20 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
             const Text(
               "Riwayat Transaksi",
+
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
 
             Expanded(
               child: ListView.builder(
-                itemCount: transactions.length,
+                itemCount: TransactionService.transactions.length,
 
                 itemBuilder: (context, index) {
-                  final item = transactions[index];
+                  final item = TransactionService.transactions[index];
 
                   return Card(
                     child: ListTile(
-                      title: Text(item["name"]!),
+                      title: Text(item["name"]),
 
                       subtitle: Text(
                         "${item["category"]} - Rp${item["amount"]}",

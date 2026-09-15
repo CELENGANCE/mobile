@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'transaction_screen.dart';
+import '../services/transaction_service.dart';
+import '../services/ai_analyzer.dart';
+import '../widgets/cashflow_chart.dart';
 
 String formatRupiah(String angka) {
   int nilai = int.tryParse(angka) ?? 0;
@@ -21,6 +24,7 @@ class DashboardScreen extends StatelessWidget {
 
   const DashboardScreen({
     super.key,
+
     required this.name,
     required this.goal,
     required this.price,
@@ -29,123 +33,221 @@ class DashboardScreen extends StatelessWidget {
     required this.daily,
   });
 
+  double calculateProgress() {
+    int target = int.tryParse(price) ?? 0;
+
+    int saving =
+        (int.tryParse(income) ?? 0) - TransactionService.getTotalExpense();
+
+    if (target == 0) {
+      return 0;
+    }
+
+    double progress = saving / target;
+
+    if (progress > 1) {
+      return 1;
+    }
+
+    return progress;
+  }
+
   @override
   Widget build(BuildContext context) {
+    int totalExpense = TransactionService.getTotalExpense();
+
+    int remainingMoney = (int.tryParse(income) ?? 0) - totalExpense;
+
     return Scaffold(
       appBar: AppBar(title: const Text("Dashboard")),
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
 
-          children: [
-            Text(
-              'Halo, $name 👋',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            children: [
+              Text(
+                "Halo, $name 👋",
 
-            const SizedBox(height: 20),
+                style: const TextStyle(
+                  fontSize: 24,
 
-            const Text(
-              "Target Finansial",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
 
-            const SizedBox(height: 10),
+              const SizedBox(height: 20),
 
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+              const Text(
+                "Target Finansial",
 
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
 
-                  children: [
-                    Text(
-                      goal,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+              const SizedBox(height: 10),
+
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      Text(
+                        goal,
+
+                        style: const TextStyle(
+                          fontSize: 20,
+
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-                    const SizedBox(height: 8),
+                      Text("Harga Target: Rp${formatRupiah(price)}"),
 
-                    Text("Durasi: $duration bulan"),
+                      const SizedBox(height: 8),
 
-                    const SizedBox(height: 12),
+                      Text("Durasi: $duration bulan"),
 
-                    LinearProgressIndicator(value: 0.15),
+                      const SizedBox(height: 12),
 
-                    const SizedBox(height: 8),
+                      LinearProgressIndicator(value: calculateProgress()),
 
-                    const Text("Progress 15%"),
-                  ],
-                ),
-              ),
-            ),
+                      const SizedBox(height: 8),
 
-            const SizedBox(height: 20),
-
-            const Text(
-              "Ringkasan Keuangan",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            Card(
-              child: ListTile(
-                title: const Text("Pendapatan Bulanan"),
-
-                subtitle: Text("Rp${formatRupiah(income)}"),
-              ),
-            ),
-
-            Card(
-              child: ListTile(
-                title: const Text("Pengeluaran Harian"),
-
-                subtitle: Text("Rp${formatRupiah(daily)}"),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              "AI Financial Insight 🤖",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            Card(
-              color: Colors.blue.shade50,
-
-              child: const Padding(
-                padding: EdgeInsets.all(16),
-
-                child: Text(
-                  "Target Aerox berpotensi terlambat. "
-                  "Kurangi pengeluaran hiburan dan "
-                  "tambah tabungan agar target tercapai.",
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const TransactionScreen(),
+                      Text(
+                        "Progress ${(calculateProgress() * 100).toStringAsFixed(0)}%",
+                      ),
+                    ],
                   ),
-                );
-              },
-              child: const Text("Tambah Transaksi"),
-            ),
-          ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                "Ringkasan Keuangan",
+
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+
+              Card(
+                child: ListTile(
+                  title: const Text("Pendapatan Bulanan"),
+
+                  subtitle: Text("Rp${formatRupiah(income)}"),
+                ),
+              ),
+
+              Card(
+                child: ListTile(
+                  title: const Text("Total Pengeluaran"),
+
+                  subtitle: Text("Rp${formatRupiah(totalExpense.toString())}"),
+                ),
+              ),
+
+              Card(
+                child: ListTile(
+                  title: const Text("Sisa Dana"),
+
+                  subtitle: Text(
+                    "Rp${formatRupiah(remainingMoney.toString())}",
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                "Cashflow Analysis",
+
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      const Text(
+                        "Distribusi Pengeluaran",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      CashflowChart(
+                        data: TransactionService.getCategorySummary(),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      Text(
+                        "Pengeluaran terbesar: "
+                        "${TransactionService.getBiggestCategory()}",
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                "AI Financial Insight",
+
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+
+              Card(
+                color: Colors.blue.shade50,
+
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+
+                  child: Text(
+                    AIAnalyzer.generateInsight(
+                      income: int.tryParse(income) ?? 0,
+
+                      expense: TransactionService.getTotalExpense(),
+
+                      targetPrice: int.tryParse(price) ?? 0,
+
+                      duration: int.tryParse(duration) ?? 1,
+
+                      biggestCategory: TransactionService.getBiggestCategory(),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+
+                    MaterialPageRoute(
+                      builder: (context) => const TransactionScreen(),
+                    ),
+                  );
+                },
+
+                child: const Text("Tambah Transaksi"),
+              ),
+            ],
+          ),
         ),
       ),
     );
