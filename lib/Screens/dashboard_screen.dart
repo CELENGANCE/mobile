@@ -1,35 +1,52 @@
 import 'package:flutter/material.dart';
 
 import 'transaction_screen.dart';
+
 import '../services/transaction_service.dart';
 import '../services/ai_analyzer.dart';
+
 import '../widgets/cashflow_chart.dart';
+
+import '../components/summary_card.dart';
+import '../components/goal_card.dart';
+import '../components/insight_card.dart';
 
 String formatRupiah(String angka) {
   int nilai = int.tryParse(angka) ?? 0;
 
   return nilai.toString().replaceAllMapped(
     RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+
     (Match m) => '${m[1]}.',
   );
 }
 
 class DashboardScreen extends StatelessWidget {
   final String name;
+
   final String goal;
+
   final String price;
+
   final String duration;
+
   final String income;
+
   final String daily;
 
   const DashboardScreen({
     super.key,
 
     required this.name,
+
     required this.goal,
+
     required this.price,
+
     required this.duration,
+
     required this.income,
+
     required this.daily,
   });
 
@@ -89,44 +106,14 @@ class DashboardScreen extends StatelessWidget {
 
               const SizedBox(height: 10),
 
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+              GoalCard(
+                goal: goal,
 
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                price: "Rp${formatRupiah(price)}",
 
-                    children: [
-                      Text(
-                        goal,
+                duration: duration,
 
-                        style: const TextStyle(
-                          fontSize: 20,
-
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Text("Harga Target: Rp${formatRupiah(price)}"),
-
-                      const SizedBox(height: 8),
-
-                      Text("Durasi: $duration bulan"),
-
-                      const SizedBox(height: 12),
-
-                      LinearProgressIndicator(value: calculateProgress()),
-
-                      const SizedBox(height: 8),
-
-                      Text(
-                        "Progress ${(calculateProgress() * 100).toStringAsFixed(0)}%",
-                      ),
-                    ],
-                  ),
-                ),
+                progress: calculateProgress(),
               ),
 
               const SizedBox(height: 20),
@@ -137,36 +124,48 @@ class DashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
 
-              Card(
-                child: ListTile(
-                  title: const Text("Pendapatan Bulanan"),
+              const SizedBox(height: 12),
 
-                  subtitle: Text("Rp${formatRupiah(income)}"),
-                ),
-              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
 
-              Card(
-                child: ListTile(
-                  title: const Text("Total Pengeluaran"),
+                child: Row(
+                  children: [
+                    SummaryCard(
+                      title: "Income",
 
-                  subtitle: Text("Rp${formatRupiah(totalExpense.toString())}"),
-                ),
-              ),
+                      value: "Rp${formatRupiah(income)}",
 
-              Card(
-                child: ListTile(
-                  title: const Text("Sisa Dana"),
+                      icon: Icons.account_balance_wallet,
+                    ),
 
-                  subtitle: Text(
-                    "Rp${formatRupiah(remainingMoney.toString())}",
-                  ),
+                    const SizedBox(width: 12),
+
+                    SummaryCard(
+                      title: "Expense",
+
+                      value: "Rp${formatRupiah(totalExpense.toString())}",
+
+                      icon: Icons.money_off,
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    SummaryCard(
+                      title: "Balance",
+
+                      value: "Rp${formatRupiah(remainingMoney.toString())}",
+
+                      icon: Icons.savings,
+                    ),
+                  ],
                 ),
               ),
 
               const SizedBox(height: 20),
 
               const Text(
-                "Cashflow Analysis",
+                "Cashflow Analysis 📊",
 
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
@@ -181,6 +180,7 @@ class DashboardScreen extends StatelessWidget {
                     children: [
                       const Text(
                         "Distribusi Pengeluaran",
+
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
 
@@ -204,30 +204,22 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               const Text(
-                "AI Financial Insight",
+                "AI Financial Insight 🤖",
 
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
 
-              Card(
-                color: Colors.blue.shade50,
+              InsightCard(
+                insight: AIAnalyzer.generateInsight(
+                  income: int.tryParse(income) ?? 0,
 
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  expense: TransactionService.getTotalExpense(),
 
-                  child: Text(
-                    AIAnalyzer.generateInsight(
-                      income: int.tryParse(income) ?? 0,
+                  targetPrice: int.tryParse(price) ?? 0,
 
-                      expense: TransactionService.getTotalExpense(),
+                  duration: int.tryParse(duration) ?? 1,
 
-                      targetPrice: int.tryParse(price) ?? 0,
-
-                      duration: int.tryParse(duration) ?? 1,
-
-                      biggestCategory: TransactionService.getBiggestCategory(),
-                    ),
-                  ),
+                  biggestCategory: TransactionService.getBiggestCategory(),
                 ),
               ),
 
