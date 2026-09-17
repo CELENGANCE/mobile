@@ -165,7 +165,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               const Text(
-                "Cashflow Analysis 📊",
+                "Cashflow Analysis",
 
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
@@ -204,7 +204,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               const Text(
-                "AI Financial Insight 🤖",
+                "AI Financial Insight",
 
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),

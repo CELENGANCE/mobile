@@ -17,33 +17,71 @@ class SummaryCard extends StatelessWidget {
     required this.icon,
   });
 
+  Color getIconBackground() {
+    if (title == "Income") {
+      return Colors.green.shade50;
+    }
+
+    if (title == "Expense") {
+      return Colors.red.shade50;
+    }
+
+    return Colors.blue.shade50;
+  }
+
+  Color getIconColor() {
+    if (title == "Income") {
+      return Colors.green;
+    }
+
+    if (title == "Expense") {
+      return Colors.red;
+    }
+
+    return Colors.blue;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 150,
+      width: 160,
 
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: Colors.white,
 
-        borderRadius: BorderRadius.circular(16),
-
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(18),
       ),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-          Icon(icon, size: 28),
+          Container(
+            padding: const EdgeInsets.all(10),
 
-          const SizedBox(height: 12),
+            decoration: BoxDecoration(
+              color: getIconBackground(),
+
+              borderRadius: BorderRadius.circular(12),
+            ),
+
+            child: Icon(icon, size: 26, color: getIconColor()),
+          ),
+
+          const SizedBox(height: 16),
 
           Text(
             title,
 
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+            style: TextStyle(
+              fontSize: 13,
+
+              color: Colors.grey.shade600,
+
+              fontWeight: FontWeight.w500,
+            ),
           ),
 
           const SizedBox(height: 6),
@@ -51,7 +89,11 @@ class SummaryCard extends StatelessWidget {
           Text(
             value,
 
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            maxLines: 1,
+
+            overflow: TextOverflow.ellipsis,
+
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ],
       ),

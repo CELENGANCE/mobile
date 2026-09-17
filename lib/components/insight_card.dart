@@ -11,19 +11,45 @@ class InsightCard extends StatelessWidget {
       color: Colors.blue.shade50,
 
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
 
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            const Icon(Icons.smart_toy, size: 32),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
 
-            const SizedBox(width: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade100,
 
-            Expanded(
-              child: Text(insight, style: const TextStyle(fontSize: 15)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+
+                  child: const Icon(
+                    Icons.smart_toy_rounded,
+
+                    size: 24,
+
+                    color: Colors.blue,
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                const Text(
+                  "AI Recommendation",
+
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ],
             ),
+
+            const SizedBox(height: 14),
+
+            Text(insight, style: const TextStyle(fontSize: 15, height: 1.5)),
           ],
         ),
       ),

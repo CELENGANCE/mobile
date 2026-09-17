@@ -23,35 +23,151 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    bool isOnTrack = progress >= 0.5;
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            Text(
-              goal,
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
 
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+
+                  child: const Icon(Icons.flag_rounded, color: Colors.blue),
+                ),
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Text(
+                    goal,
+
+                    style: const TextStyle(
+                      fontSize: 20,
+
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 20),
 
-            Text("Harga Target: $price"),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-            const SizedBox(height: 8),
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
-            Text("Durasi: $duration bulan"),
+                  children: [
+                    const Text(
+                      "Target",
 
-            const SizedBox(height: 12),
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                    ),
 
-            LinearProgressIndicator(value: progress),
+                    const SizedBox(height: 4),
 
-            const SizedBox(height: 8),
+                    Text(
+                      price,
 
-            Text("Progress ${(progress * 100).toStringAsFixed(0)}%"),
+                      style: const TextStyle(
+                        fontSize: 16,
+
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+
+                  children: [
+                    const Text(
+                      "Durasi",
+
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      "$duration bulan",
+
+                      style: const TextStyle(
+                        fontSize: 16,
+
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+
+              child: LinearProgressIndicator(value: progress, minHeight: 10),
+            ),
+
+            const SizedBox(height: 10),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+              children: [
+                Text(
+                  "${(progress * 100).toStringAsFixed(0)}% tercapai",
+
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+
+                    vertical: 5,
+                  ),
+
+                  decoration: BoxDecoration(
+                    color: isOnTrack
+                        ? Colors.green.shade50
+                        : Colors.orange.shade50,
+
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+
+                  child: Text(
+                    isOnTrack ? "On Track" : "Perlu Fokus",
+
+                    style: TextStyle(
+                      fontSize: 12,
+
+                      fontWeight: FontWeight.bold,
+
+                      color: isOnTrack ? Colors.green : Colors.orange,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
