@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'dashboard_screen.dart';
+import '../services/api_service.dart';
 
 class FinancialProfileScreen extends StatefulWidget {
   final String name;
@@ -29,7 +30,20 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
 
   final TextEditingController habitController = TextEditingController();
 
-  void submitProfile() {
+  Future<void> submitProfile() async {
+    try {
+      await ApiService.saveOnboarding(
+        income: double.tryParse(incomeController.text) ?? 0,
+        dailyExpense: double.tryParse(dailyController.text) ?? 0,
+        biggestExpense: biggestController.text,
+        habit: habitController.text,
+      );
+    } catch (exception) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exception.toString())));
+      return;
+    }
+
+    if (!mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(

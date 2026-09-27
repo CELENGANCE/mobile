@@ -5,12 +5,17 @@ class TransactionService {
   // menambahkan transaksi baru
   static void addTransaction({
     required String name,
-
     required int amount,
-
     required String category,
+    required String type,
   }) {
-    transactions.add({"name": name, "amount": amount, "category": category});
+    final normalizedType = type == 'income' ? 'income' : 'expense';
+    transactions.add({
+      "name": name,
+      "amount": amount,
+      "category": category,
+      "type": normalizedType,
+    });
   }
 
   // menghitung total semua pengeluaran
@@ -18,7 +23,23 @@ class TransactionService {
     int total = 0;
 
     for (var item in transactions) {
-      total += item["amount"] as int;
+      final type = (item["type"] ?? 'expense').toString();
+      if (type == 'expense') {
+        total += item["amount"] as int;
+      }
+    }
+
+    return total;
+  }
+
+  static int getTotalIncome() {
+    int total = 0;
+
+    for (var item in transactions) {
+      final type = (item["type"] ?? 'expense').toString();
+      if (type == 'income') {
+        total += item["amount"] as int;
+      }
     }
 
     return total;
@@ -26,7 +47,7 @@ class TransactionService {
 
   // menghitung kemampuan menabung
   static int getSavingAmount(int income) {
-    return income - getTotalExpense();
+    return income + getTotalIncome() - getTotalExpense();
   }
 
   // menghitung pengeluaran berdasarkan kategori
@@ -34,8 +55,10 @@ class TransactionService {
     Map<String, int> summary = {};
 
     for (var item in transactions) {
-      String category = item["category"];
+      final type = (item["type"] ?? 'expense').toString();
+      if (type != 'expense') continue;
 
+      String category = item["category"];
       int amount = item["amount"];
 
       if (summary.containsKey(category)) {
@@ -55,6 +78,9 @@ class TransactionService {
     }
 
     Map<String, int> summary = getCategorySummary();
+    if (summary.isEmpty) {
+      return "Belum ada pengeluaran";
+    }
 
     String biggest = summary.keys.first;
 
