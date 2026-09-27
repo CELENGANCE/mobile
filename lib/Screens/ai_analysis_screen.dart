@@ -6,22 +6,16 @@ import 'financial_profile_screen.dart';
 
 class AIAnalysisScreen extends StatefulWidget {
   final String name;
-
   final String goal;
-
   final String price;
-
   final String duration;
 
   const AIAnalysisScreen({
     super.key,
 
     required this.name,
-
     required this.goal,
-
     required this.price,
-
     required this.duration,
   });
 
@@ -70,85 +64,136 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xffF7FAF7),
+      backgroundColor: Colors.white,
 
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topRight,
 
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            radius: 1.2,
 
-            children: [
-              Container(
-                width: 100,
+            colors: [Color(0xffffe3ef), Colors.white],
+          ),
+        ),
 
-                height: 100,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
 
-                decoration: const BoxDecoration(
-                  color: Color(0xffE4F1E6),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
 
-                  shape: BoxShape.circle,
+              children: [
+                Container(
+                  width: 120,
+
+                  height: 120,
+
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+
+                    color: const Color(0xffE4F1E6),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.green.withOpacity(.15),
+
+                        blurRadius: 30,
+                      ),
+                    ],
+                  ),
+
+                  child: const Icon(
+                    Icons.auto_awesome,
+
+                    size: 60,
+
+                    color: Color(0xff063B1E),
+                  ),
                 ),
 
-                child: const Icon(
-                  Icons.auto_awesome,
+                const SizedBox(height: 35),
 
-                  size: 50,
+                const Text(
+                  "AI is analyzing\n"
+                  "your financial profile",
 
-                  color: Color(0xff063B1E),
+                  textAlign: TextAlign.center,
+
+                  style: TextStyle(
+                    fontSize: 30,
+
+                    height: 1.15,
+
+                    fontWeight: FontWeight.bold,
+
+                    color: Color(0xff063B1E),
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 40),
+                const SizedBox(height: 15),
 
-              const Text(
-                "Analyzing your\nFinancial Profile",
+                const Text(
+                  "Creating personalized insights\n"
+                  "based on your financial goal",
 
-                textAlign: TextAlign.center,
+                  textAlign: TextAlign.center,
 
-                style: TextStyle(
-                  fontSize: 32,
-
-                  fontWeight: FontWeight.bold,
-
-                  color: Color(0xff063B1E),
+                  style: TextStyle(color: Colors.grey, height: 1.5),
                 ),
-              ),
 
-              const SizedBox(height: 15),
+                const SizedBox(height: 35),
 
-              const Text(
-                "Our AI is analyzing your financial\n"
-                "behavior and creating insights",
+                Container(
+                  padding: const EdgeInsets.all(20),
 
-                textAlign: TextAlign.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
 
-                style: TextStyle(fontSize: 15, color: Colors.grey),
-              ),
+                    borderRadius: BorderRadius.circular(24),
 
-              const SizedBox(height: 45),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(.05),
 
-              LinearProgressIndicator(
-                value: progress,
+                        blurRadius: 20,
+                      ),
+                    ],
+                  ),
 
-                minHeight: 10,
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
 
-                borderRadius: BorderRadius.circular(20),
+                        child: LinearProgressIndicator(
+                          value: progress,
 
-                color: const Color(0xff063B1E),
+                          minHeight: 10,
 
-                backgroundColor: Colors.grey.shade200,
-              ),
+                          color: const Color(0xff063B1E),
 
-              const SizedBox(height: 40),
+                          backgroundColor: const Color(0xffE8EFEA),
+                        ),
+                      ),
 
-              AnalysisItem(text: "Income pattern", done: progress > 0.2),
+                      const SizedBox(height: 25),
 
-              AnalysisItem(text: "Spending habit", done: progress > 0.5),
+                      AnalysisItem(text: "Income pattern", done: progress > .2),
 
-              AnalysisItem(text: "Goal feasibility", done: progress > 0.8),
-            ],
+                      AnalysisItem(text: "Spending habit", done: progress > .5),
+
+                      AnalysisItem(
+                        text: "Goal feasibility",
+
+                        done: progress > .8,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -158,15 +203,22 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
 class AnalysisItem extends StatelessWidget {
   final String text;
-
   final bool done;
 
   const AnalysisItem({super.key, required this.text, required this.done});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: const Color(0xffF7FAF7),
+
+        borderRadius: BorderRadius.circular(14),
+      ),
 
       child: Row(
         children: [
@@ -178,7 +230,7 @@ class AnalysisItem extends StatelessWidget {
 
           const SizedBox(width: 12),
 
-          Text(text, style: const TextStyle(fontSize: 16)),
+          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

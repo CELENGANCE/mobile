@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'transaction_screen.dart';
+
 import '../providers/transaction_provider.dart';
 import '../services/ai_analyzer.dart';
+
 import '../widgets/cashflow_chart.dart';
+
 import '../components/summary_card.dart';
 import '../components/goal_card.dart';
 import '../components/insight_card.dart';
@@ -31,6 +34,7 @@ class DashboardScreen extends StatelessWidget {
 
   const DashboardScreen({
     super.key,
+
     required this.name,
     required this.goal,
     required this.price,
@@ -72,154 +76,188 @@ class DashboardScreen extends StatelessWidget {
         return Scaffold(
           drawer: isMobile ? const Drawer(child: DashboardSidebar()) : null,
 
-          body: Row(
-            children: [
-              if (!isMobile) const DashboardSidebar(),
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.topRight,
 
-              Expanded(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverAppBar(
-                      floating: true,
+                radius: 1.2,
 
-                      elevation: 0,
+                colors: [Color(0xffffe3ef), Colors.white],
+              ),
+            ),
 
-                      backgroundColor: Colors.transparent,
+            child: Row(
+              children: [
+                if (!isMobile) const DashboardSidebar(),
 
-                      foregroundColor: Colors.black,
+                Expanded(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverAppBar(
+                        floating: true,
 
-                      leading: isMobile
-                          ? Builder(
-                              builder: (context) {
-                                return IconButton(
-                                  icon: const Icon(Icons.menu),
+                        elevation: 0,
 
-                                  onPressed: () {
-                                    Scaffold.of(context).openDrawer();
-                                  },
-                                );
-                              },
-                            )
-                          : null,
+                        backgroundColor: Colors.transparent,
 
-                      title: const Text("Dashboard"),
-                    ),
+                        foregroundColor: Colors.black,
 
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isMobile ? 12 : 24,
-                          vertical: 16,
+                        leading: isMobile
+                            ? Builder(
+                                builder: (context) {
+                                  return IconButton(
+                                    icon: const Icon(Icons.menu),
+
+                                    onPressed: () {
+                                      Scaffold.of(context).openDrawer();
+                                    },
+                                  );
+                                },
+                              )
+                            : null,
+
+                        title: const Text(
+                          "Dashboard",
+
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
+                      ),
 
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isMobile ? 12 : 24,
 
-                          children: [
-                            DashboardHeader(name: name),
+                            vertical: 16,
+                          ),
 
-                            const SizedBox(height: 30),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
 
-                            const FinancialHealthCard(score: 85),
+                            children: [
+                              DashboardHeader(name: name),
 
-                            const SizedBox(height: 30),
+                              const SizedBox(height: 30),
 
-                            const Text(
-                              "Target Finansial",
+                              const FinancialHealthCard(score: 85),
 
-                              style: TextStyle(
-                                fontSize: 18,
+                              const SizedBox(height: 30),
 
-                                fontWeight: FontWeight.bold,
+                              const Text(
+                                "Financial Goal",
+
+                                style: TextStyle(
+                                  fontSize: 18,
+
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
 
-                            const SizedBox(height: 10),
+                              const SizedBox(height: 10),
 
-                            GoalCard(
-                              goal: goal,
+                              GoalCard(
+                                goal: goal,
 
-                              price: "Rp${formatRupiah(price)}",
+                                price: "Rp${formatRupiah(price)}",
 
-                              duration: duration,
+                                duration: duration,
 
-                              progress: calculateProgress(totalExpense),
-                            ),
-
-                            const SizedBox(height: 20),
-
-                            const Text(
-                              "Ringkasan Keuangan",
-
-                              style: TextStyle(
-                                fontSize: 18,
-
-                                fontWeight: FontWeight.bold,
+                                progress: calculateProgress(totalExpense),
                               ),
-                            ),
 
-                            const SizedBox(height: 12),
+                              const SizedBox(height: 20),
 
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
+                              const Text(
+                                "Financial Summary",
 
-                              child: Row(
-                                children: [
-                                  SummaryCard(
-                                    title: "Income",
+                                style: TextStyle(
+                                  fontSize: 18,
 
-                                    value: "Rp${formatRupiah(income)}",
-
-                                    icon: Icons.account_balance_wallet,
-                                  ),
-
-                                  const SizedBox(width: 12),
-
-                                  SummaryCard(
-                                    title: "Expense",
-
-                                    value:
-                                        "Rp${formatRupiah(totalExpense.toString())}",
-
-                                    icon: Icons.money_off,
-                                  ),
-
-                                  const SizedBox(width: 12),
-
-                                  SummaryCard(
-                                    title: "Balance",
-
-                                    value:
-                                        "Rp${formatRupiah(remainingMoney.toString())}",
-
-                                    icon: Icons.savings,
-                                  ),
-                                ],
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
 
-                            const SizedBox(height: 20),
+                              const SizedBox(height: 12),
 
-                            const Text(
-                              "Cashflow Analysis",
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
 
-                              style: TextStyle(
-                                fontSize: 18,
+                                child: Row(
+                                  children: [
+                                    SummaryCard(
+                                      title: "Income",
 
-                                fontWeight: FontWeight.bold,
+                                      value: "Rp${formatRupiah(income)}",
+
+                                      icon: Icons.account_balance_wallet,
+                                    ),
+
+                                    const SizedBox(width: 12),
+
+                                    SummaryCard(
+                                      title: "Expense",
+
+                                      value:
+                                          "Rp${formatRupiah(totalExpense.toString())}",
+
+                                      icon: Icons.money_off,
+                                    ),
+
+                                    const SizedBox(width: 12),
+
+                                    SummaryCard(
+                                      title: "Balance",
+
+                                      value:
+                                          "Rp${formatRupiah(remainingMoney.toString())}",
+
+                                      icon: Icons.savings,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
 
-                            Card(
-                              child: Padding(
+                              const SizedBox(height: 20),
+
+                              const Text(
+                                "Cashflow Analysis",
+
+                                style: TextStyle(
+                                  fontSize: 18,
+
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              Container(
                                 padding: const EdgeInsets.all(16),
+
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+
+                                  borderRadius: BorderRadius.circular(20),
+
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.05),
+
+                                      blurRadius: 20,
+
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
 
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
 
                                   children: [
                                     const Text(
-                                      "Distribusi Pengeluaran",
+                                      "Expense Distribution",
+
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -235,68 +273,85 @@ class DashboardScreen extends StatelessWidget {
                                     const SizedBox(height: 20),
 
                                     Text(
-                                      "Pengeluaran terbesar: "
+                                      "Highest Expense: "
                                       "${transactionProvider.getBiggestCategory()}",
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
 
-                            const SizedBox(height: 20),
+                              const SizedBox(height: 20),
 
-                            const Text(
-                              "AI Financial Insight",
+                              const Text(
+                                "AI Financial Insight",
 
-                              style: TextStyle(
-                                fontSize: 18,
+                                style: TextStyle(
+                                  fontSize: 18,
 
-                                fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
 
-                            InsightCard(
-                              insight: AIAnalyzer.generateInsight(
-                                income: int.tryParse(income) ?? 0,
+                              const SizedBox(height: 12),
 
-                                expense: totalExpense,
+                              InsightCard(
+                                insight: AIAnalyzer.generateInsight(
+                                  income: int.tryParse(income) ?? 0,
 
-                                targetPrice: int.tryParse(price) ?? 0,
+                                  expense: totalExpense,
 
-                                duration: int.tryParse(duration) ?? 1,
+                                  targetPrice: int.tryParse(price) ?? 0,
 
-                                biggestCategory: transactionProvider
-                                    .getBiggestCategory(),
+                                  duration: int.tryParse(duration) ?? 1,
+
+                                  biggestCategory: transactionProvider
+                                      .getBiggestCategory(),
+                                ),
                               ),
-                            ),
 
-                            const SizedBox(height: 20),
+                              const SizedBox(height: 20),
 
-                            SizedBox(
-                              width: double.infinity,
+                              SizedBox(
+                                width: double.infinity,
 
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff063B1E),
 
-                                    MaterialPageRoute(
-                                      builder: (_) => const TransactionScreen(),
+                                    foregroundColor: Colors.white,
+
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
                                     ),
-                                  );
-                                },
 
-                                child: const Text("Tambah Transaksi"),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const TransactionScreen(),
+                                      ),
+                                    );
+                                  },
+
+                                  child: const Text("Add Transaction"),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

@@ -6,30 +6,42 @@ class DashboardSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 240,
+      width: 250,
 
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
 
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+
+        border: Border(right: BorderSide(color: Color(0xffEEEEEE))),
+      ),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
+          // LOGO
+
           Row(
             children: [
               Container(
-                width: 36,
+                width: 40,
 
-                height: 36,
+                height: 40,
 
                 decoration: BoxDecoration(
-                  color: const Color(0xff123524),
+                  color: const Color(0xff063B1E),
 
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
 
-                child: const Icon(Icons.star, color: Colors.white, size: 20),
+                child: const Icon(
+                  Icons.savings_rounded,
+
+                  color: Colors.white,
+
+                  size: 22,
+                ),
               ),
 
               const SizedBox(width: 12),
@@ -42,27 +54,101 @@ class DashboardSidebar extends StatelessWidget {
 
                   fontWeight: FontWeight.bold,
 
-                  color: Color(0xff123524),
+                  color: Color(0xff063B1E),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 35),
+          const SizedBox(height: 40),
 
-          _menuItem(icon: Icons.dashboard, title: "Dashboard", active: true),
+          const Text(
+            "MENU",
 
-          _menuItem(icon: Icons.track_changes, title: "Financial Goals"),
+            style: TextStyle(
+              fontSize: 11,
 
-          _menuItem(icon: Icons.receipt_long, title: "Transactions"),
+              color: Colors.grey,
 
-          _menuItem(icon: Icons.bar_chart, title: "Analytics"),
+              fontWeight: FontWeight.bold,
 
-          _menuItem(icon: Icons.auto_awesome, title: "AI Insight"),
+              letterSpacing: 1,
+            ),
+          ),
 
-          _menuItem(icon: Icons.description, title: "Reports"),
+          const SizedBox(height: 15),
 
-          _menuItem(icon: Icons.settings, title: "Settings"),
+          _menuItem(
+            icon: Icons.dashboard_rounded,
+
+            title: "Dashboard",
+
+            active: true,
+          ),
+
+          _menuItem(icon: Icons.flag_rounded, title: "Financial Goals"),
+
+          _menuItem(icon: Icons.receipt_long_rounded, title: "Transactions"),
+
+          _menuItem(icon: Icons.analytics_rounded, title: "Analytics"),
+
+          _menuItem(
+            icon: Icons.auto_awesome_rounded,
+
+            title: "AI Insight",
+
+            highlight: true,
+          ),
+
+          const SizedBox(height: 30),
+
+          const Text(
+            "SYSTEM",
+
+            style: TextStyle(
+              fontSize: 11,
+
+              color: Colors.grey,
+
+              fontWeight: FontWeight.bold,
+
+              letterSpacing: 1,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          _menuItem(icon: Icons.description_outlined, title: "Reports"),
+
+          _menuItem(icon: Icons.settings_outlined, title: "Settings"),
+
+          const Spacer(),
+
+          Container(
+            padding: const EdgeInsets.all(14),
+
+            decoration: BoxDecoration(
+              color: const Color(0xffE8F0EA),
+
+              borderRadius: BorderRadius.circular(18),
+            ),
+
+            child: const Row(
+              children: [
+                Icon(Icons.auto_awesome, color: Color(0xff063B1E), size: 20),
+
+                SizedBox(width: 10),
+
+                Expanded(
+                  child: Text(
+                    "AI is helping you reach your goal",
+
+                    style: TextStyle(fontSize: 12, color: Color(0xff063B1E)),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -74,6 +160,8 @@ class DashboardSidebar extends StatelessWidget {
     required String title,
 
     bool active = false,
+
+    bool highlight = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -81,14 +169,26 @@ class DashboardSidebar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
 
       decoration: BoxDecoration(
-        color: active ? const Color(0xffE4F0E7) : Colors.transparent,
+        color: active
+            ? const Color(0xffE4F1E6)
+            : highlight
+            ? const Color(0xffffe3ef)
+            : Colors.transparent,
 
         borderRadius: BorderRadius.circular(14),
       ),
 
       child: Row(
         children: [
-          Icon(icon, size: 22, color: const Color(0xff123524)),
+          Icon(
+            icon,
+
+            size: 21,
+
+            color: active || highlight
+                ? const Color(0xff063B1E)
+                : Colors.grey.shade700,
+          ),
 
           const SizedBox(width: 14),
 
@@ -100,7 +200,9 @@ class DashboardSidebar extends StatelessWidget {
 
               color: const Color(0xff123524),
 
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
+              fontWeight: active || highlight
+                  ? FontWeight.bold
+                  : FontWeight.w500,
             ),
           ),
         ],

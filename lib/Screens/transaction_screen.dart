@@ -15,25 +15,40 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
   final TextEditingController amountController = TextEditingController();
 
-  String selectedCategory = "Makanan";
+  String selectedCategory = "Food";
 
   final List<String> categories = [
-    "Makanan",
-
-    "Transportasi",
-
-    "Hiburan",
-
-    "Belanja",
-
-    "Lainnya",
+    "Food",
+    "Transportation",
+    "Entertainment",
+    "Shopping",
+    "Others",
   ];
+
+  @override
+  void dispose() {
+    nameController.dispose();
+
+    amountController.dispose();
+
+    super.dispose();
+  }
 
   void saveTransaction() {
     if (nameController.text.isEmpty || amountController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Isi data transaksi dulu")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please complete transaction data")),
+      );
+
+      return;
+    }
+
+    final amount = int.tryParse(amountController.text);
+
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter a valid amount")),
+      );
 
       return;
     }
@@ -41,7 +56,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
     context.read<TransactionProvider>().addTransaction(
       name: nameController.text,
 
-      amount: int.parse(amountController.text),
+      amount: amount,
 
       category: selectedCategory,
     );
@@ -51,7 +66,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
     amountController.clear();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Transaksi berhasil disimpan")),
+      const SnackBar(content: Text("Transaction saved successfully")),
     );
   }
 
@@ -60,60 +75,88 @@ class _TransactionScreenState extends State<TransactionScreen> {
     final transactionProvider = context.watch<TransactionProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Tambah Transaksi")),
+      backgroundColor: const Color(0xffF7FAF7),
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      appBar: AppBar(
+        title: const Text(
+          "Add Transaction",
+
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
 
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
             const Text(
-              "Catat pengeluaran kamu",
+              "Track Your Expenses",
 
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 26,
+
+                fontWeight: FontWeight.bold,
+
+                color: Color(0xff063B1E),
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
 
-            TextField(
+            const Text(
+              "Record your spending to improve AI insights",
+
+              style: TextStyle(color: Colors.grey),
+            ),
+
+            const SizedBox(height: 30),
+
+            _inputField(
               controller: nameController,
 
-              decoration: const InputDecoration(
-                labelText: "Nama transaksi",
+              label: "Transaction Name",
 
-                hintText: "Contoh: Makan siang",
+              hint: "Example: Lunch",
 
-                border: OutlineInputBorder(),
-              ),
+              icon: Icons.receipt_long,
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 16),
 
-            TextField(
+            _inputField(
               controller: amountController,
 
-              keyboardType: TextInputType.number,
+              label: "Amount",
 
-              decoration: const InputDecoration(
-                labelText: "Nominal",
+              hint: "Example: 25000",
 
-                hintText: "Contoh: 25000",
+              icon: Icons.payments,
 
-                border: OutlineInputBorder(),
-              ),
+              number: true,
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 16),
 
             DropdownButtonFormField<String>(
               value: selectedCategory,
 
-              decoration: const InputDecoration(
-                labelText: "Kategori",
+              decoration: InputDecoration(
+                labelText: "Category",
 
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.category),
+
+                filled: true,
+
+                fillColor: Colors.white,
+
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+
+                  borderSide: BorderSide.none,
+                ),
               ),
 
               items: categories.map((category) {
@@ -129,38 +172,149 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
             const SizedBox(height: 25),
 
-            ElevatedButton(
-              onPressed: saveTransaction,
+            SizedBox(
+              width: double.infinity,
 
-              child: const Text("Simpan Transaksi"),
+              child: ElevatedButton(
+                onPressed: saveTransaction,
+
+                child: const Text("Save Transaction"),
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 35),
 
             const Text(
-              "Riwayat Transaksi",
+              "Transaction History",
 
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
-            Expanded(
-              child: ListView.builder(
+            const SizedBox(height: 15),
+
+            if (transactionProvider.transactions.isEmpty)
+              Container(
+                width: double.infinity,
+
+                padding: const EdgeInsets.all(30),
+
+                decoration: BoxDecoration(
+                  color: Colors.white,
+
+                  borderRadius: BorderRadius.circular(20),
+                ),
+
+                child: const Column(
+                  children: [
+                    Icon(Icons.receipt_long, size: 45, color: Colors.grey),
+
+                    SizedBox(height: 10),
+
+                    Text(
+                      "No transactions yet",
+
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+
+                physics: const NeverScrollableScrollPhysics(),
+
                 itemCount: transactionProvider.transactions.length,
 
                 itemBuilder: (context, index) {
                   final item = transactionProvider.transactions[index];
 
-                  return Card(
-                    child: ListTile(
-                      title: Text(item.name),
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
 
-                      subtitle: Text("${item.category} - Rp${item.amount}"),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+
+                    child: ListTile(
+                      leading: Container(
+                        width: 42,
+
+                        height: 42,
+
+                        decoration: BoxDecoration(
+                          color: const Color(0xffE4F1E6),
+
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+
+                        child: const Icon(
+                          Icons.money_off,
+
+                          color: Color(0xff063B1E),
+                        ),
+                      ),
+
+                      title: Text(
+                        item.name,
+
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+
+                      subtitle: Text(item.category),
+
+                      trailing: Text(
+                        "Rp${item.amount}",
+
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+
+                          color: Color(0xff063B1E),
+                        ),
+                      ),
                     ),
                   );
                 },
               ),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inputField({
+    required TextEditingController controller,
+
+    required String label,
+
+    required String hint,
+
+    required IconData icon,
+
+    bool number = false,
+  }) {
+    return TextField(
+      controller: controller,
+
+      keyboardType: number ? TextInputType.number : TextInputType.text,
+
+      decoration: InputDecoration(
+        labelText: label,
+
+        hintText: hint,
+
+        prefixIcon: Icon(icon),
+
+        filled: true,
+
+        fillColor: Colors.white,
+
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+
+          borderSide: BorderSide.none,
         ),
       ),
     );

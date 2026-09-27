@@ -11,67 +11,112 @@ class DashboardHeader extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+
       children: [
         Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   Text(
                     "Good Morning 👋",
+
                     style: TextStyle(
-                      fontSize: isMobile ? 12 : 14,
-                      color: Colors.grey,
+                      fontSize: isMobile ? 13 : 15,
+
+                      color: Colors.grey.shade600,
                     ),
                   ),
 
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
 
                   Text(
-                    name,
+                    name.isEmpty ? "User" : name,
+
                     maxLines: 1,
+
                     overflow: TextOverflow.ellipsis,
+
                     style: TextStyle(
-                      fontSize: isMobile ? 20 : 22,
+                      fontSize: isMobile ? 24 : 28,
+
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xff123524),
+
+                      color: const Color(0xff063B1E),
                     ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(width: 12),
-
             Container(
-              width: 42,
-              height: 42,
+              width: 46,
+
+              height: 46,
+
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
+
+                borderRadius: BorderRadius.circular(16),
+
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+
+                    blurRadius: 15,
+
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
-              child: const Icon(Icons.notifications_none, size: 22),
+
+              child: const Icon(
+                Icons.notifications_none_rounded,
+
+                color: Color(0xff063B1E),
+              ),
             ),
           ],
         ),
 
-        SizedBox(height: isMobile ? 16 : 20),
+        SizedBox(height: isMobile ? 20 : 25),
 
         Container(
-          height: 48,
+          height: 52,
+
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
+
+            borderRadius: BorderRadius.circular(18),
+
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+
+                blurRadius: 15,
+
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          child: const TextField(
+
+          child: TextField(
             decoration: InputDecoration(
-              hintText: "Search anything...",
-              hintStyle: TextStyle(fontSize: 13),
-              prefixIcon: Icon(Icons.search, size: 20),
+              hintText: "Search financial insights...",
+
+              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+
+                color: Color(0xff063B1E),
+              ),
+
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 12),
+
+              contentPadding: const EdgeInsets.symmetric(vertical: 15),
             ),
           ),
         ),

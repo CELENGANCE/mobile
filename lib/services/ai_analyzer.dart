@@ -1,13 +1,9 @@
 class AIAnalyzer {
   static String generateInsight({
     required int income,
-
     required int expense,
-
     required int targetPrice,
-
     required int duration,
-
     required String biggestCategory,
   }) {
     int monthlySaving = income - expense;
@@ -15,20 +11,20 @@ class AIAnalyzer {
     if (monthlySaving <= 0) {
       return """
 
-Kondisi Keuangan Perlu Perhatian
+Financial Condition Needs Attention
 
 
-Pengeluaran kamu sudah melebihi atau sama dengan pendapatan.
+Your expenses are equal to or higher than your income.
 
 
-Kategori pengeluaran terbesar:
+Highest expense category:
 
 $biggestCategory
 
 
-Saran:
+AI Recommendation:
 
-Kurangi pengeluaran dan atur ulang target tabungan agar lebih realistis.
+Reduce unnecessary spending and adjust your saving goal to make it more realistic.
 
 
 """;
@@ -47,30 +43,30 @@ Kurangi pengeluaran dan atur ulang target tabungan agar lebih realistis.
     if (monthlySaving >= requiredSaving) {
       return """
 
-Target Kamu Aman
+Your Goal is On Track
 
 
-Kemampuan menabung:
+Monthly Saving Capacity:
 
-Rp$monthlySaving/bulan
-
-
-Kebutuhan minimal:
-
-Rp$requiredSaving/bulan
+Rp$monthlySaving
 
 
-Estimasi target tercapai:
+Required Monthly Saving:
 
-$estimatedMonth bulan
-
-
-Pengeluaran kamu menggunakan sekitar:
-
-${expenseRatio.toStringAsFixed(0)}% dari pendapatan.
+Rp$requiredSaving
 
 
-Pertahankan pola keuangan saat ini agar target tercapai.
+Estimated Goal Completion:
+
+$estimatedMonth months
+
+
+Your expenses use around:
+
+${expenseRatio.toStringAsFixed(0)}% of your income.
+
+
+Keep maintaining your current financial habits to achieve your goal.
 
 
 """;
@@ -79,33 +75,32 @@ Pertahankan pola keuangan saat ini agar target tercapai.
 
       return """
 
-Target Berpotensi Terlambat
+Your Goal May Need Adjustment
 
 
-Kemampuan menabung:
+Monthly Saving Capacity:
 
-Rp$monthlySaving/bulan
-
-
-Kebutuhan minimal:
-
-Rp$requiredSaving/bulan
+Rp$monthlySaving
 
 
-Kekurangan:
+Required Monthly Saving:
 
-Rp$difference/bulan
+Rp$requiredSaving
 
 
-Pengeluaran terbesar:
+Monthly Gap:
+
+Rp$difference
+
+
+Highest Expense Category:
 
 $biggestCategory
 
 
-Saran AI:
+AI Recommendation:
 
-Kurangi pengeluaran pada kategori $biggestCategory
-atau tingkatkan pemasukan agar target tetap tercapai.
+Reduce spending in the $biggestCategory category or increase your income to stay on track.
 
 
 """;

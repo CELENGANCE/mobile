@@ -10,11 +10,8 @@ class GoalCard extends StatelessWidget {
     super.key,
 
     required this.goal,
-
     required this.price,
-
     required this.duration,
-
     required this.progress,
   });
 
@@ -27,20 +24,20 @@ class GoalCard extends StatelessWidget {
     return Container(
       width: double.infinity,
 
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: EdgeInsets.all(isMobile ? 18 : 22),
 
       decoration: BoxDecoration(
         color: Colors.white,
 
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
 
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
 
-            blurRadius: 15,
+            blurRadius: 20,
 
-            offset: const Offset(0, 5),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -52,43 +49,53 @@ class GoalCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
+                width: 48,
 
-                height: 44,
+                height: 48,
 
                 decoration: BoxDecoration(
-                  color: const Color(0xffE4F1E6),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xffE4F1E6), Color(0xffffe3ef)],
+                  ),
 
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
 
                 child: const Icon(Icons.flag_rounded, color: Color(0xff063B1E)),
               ),
 
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
 
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
-                    const Text(
+                    Text(
                       "Saving Goal",
 
-                      style: TextStyle(color: Colors.grey, fontSize: 13),
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+
+                        fontSize: 13,
+                      ),
                     ),
 
+                    const SizedBox(height: 4),
+
                     Text(
-                      goal,
+                      goal.isEmpty ? "My Financial Goal" : goal,
 
                       maxLines: 2,
 
                       overflow: TextOverflow.ellipsis,
 
                       style: const TextStyle(
-                        fontSize: 19,
+                        fontSize: 20,
 
                         fontWeight: FontWeight.bold,
+
+                        color: Color(0xff063B1E),
                       ),
                     ),
                   ],
@@ -97,35 +104,19 @@ class GoalCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 350) {
-                return Column(
-                  children: [
-                    _infoItem("Target", price),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-                    const SizedBox(height: 12),
+            children: [
+              _infoItem("Target", price),
 
-                    _infoItem("Duration", "$duration months"),
-                  ],
-                );
-              }
-
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                children: [
-                  _infoItem("Target", price),
-
-                  _infoItem("Duration", "$duration months"),
-                ],
-              );
-            },
+              _infoItem("Duration", "$duration months"),
+            ],
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
@@ -133,43 +124,41 @@ class GoalCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
 
-              minHeight: 10,
+              minHeight: 12,
 
               backgroundColor: const Color(0xffE8EFEA),
 
-              color: const Color(0xff063B1E),
+              valueColor: const AlwaysStoppedAnimation(Color(0xff063B1E)),
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
             children: [
-              Flexible(
-                child: Text(
-                  "${(progress * 100).toStringAsFixed(0)}% completed",
+              Text(
+                "${(progress * 100).toStringAsFixed(0)}% completed",
 
-                  overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
 
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  color: Color(0xff063B1E),
                 ),
               ),
 
-              const SizedBox(width: 8),
-
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 14,
 
-                  vertical: 6,
+                  vertical: 7,
                 ),
 
                 decoration: BoxDecoration(
                   color: isOnTrack
                       ? const Color(0xffE4F1E6)
-                      : const Color(0xffFFF4E5),
+                      : const Color(0xffffe3ef),
 
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -184,7 +173,7 @@ class GoalCard extends StatelessWidget {
 
                     color: isOnTrack
                         ? const Color(0xff2E7D32)
-                        : Colors.orange.shade700,
+                        : const Color(0xffC2185B),
                   ),
                 ),
               ),
@@ -200,16 +189,24 @@ class GoalCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
 
       children: [
-        Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+        Text(
+          title,
+
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+        ),
 
         const SizedBox(height: 5),
 
         Text(
           value,
 
-          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 16,
 
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            fontWeight: FontWeight.bold,
+
+            color: Color(0xff063B1E),
+          ),
         ),
       ],
     );

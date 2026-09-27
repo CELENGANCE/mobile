@@ -61,174 +61,195 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xffF7FAF7),
+      backgroundColor: Colors.white,
 
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topRight,
 
-        elevation: 0,
+            radius: 1.2,
 
-        title: const Text("Financial Profile"),
-      ),
+            colors: [Color(0xffffe3ef), Colors.white],
+          ),
+        ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
 
-          children: [
-            const Text(
-              "Your Financial\nProfile is Ready",
+              children: [
+                const Text(
+                  "Your Financial\nProfile is Ready",
 
-              style: TextStyle(
-                fontSize: 32,
+                  style: TextStyle(
+                    fontSize: 32,
 
-                fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.bold,
 
-                color: Color(0xff063B1E),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              "AI has analyzed your goal and financial habits",
-
-              style: TextStyle(color: Colors.grey.shade600),
-            ),
-
-            const SizedBox(height: 30),
-
-            // SCORE CARD
-            Container(
-              width: double.infinity,
-
-              padding: const EdgeInsets.all(24),
-
-              decoration: BoxDecoration(
-                color: const Color(0xff063B1E),
-
-                borderRadius: BorderRadius.circular(24),
-              ),
-
-              child: Column(
-                children: [
-                  const Text(
-                    "Financial Health Score",
-
-                    style: TextStyle(color: Colors.white70),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  const Text(
-                    "82",
-
-                    style: TextStyle(
-                      fontSize: 55,
-
-                      fontWeight: FontWeight.bold,
-
-                      color: Colors.white,
-                    ),
-                  ),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 15,
-
-                      vertical: 6,
-                    ),
-
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade200,
-
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-
-                    child: const Text("Excellent"),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            const Text(
-              "AI Analysis",
-
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 15),
-
-            _AnalysisCard(
-              icon: Icons.savings,
-              title: "Saving Potential",
-              desc: "Your goal has a realistic saving plan",
-            ),
-
-            _AnalysisCard(
-              icon: Icons.analytics,
-              title: "Spending Habit",
-              desc: "AI detected your spending pattern",
-            ),
-
-            _AnalysisCard(
-              icon: Icons.flag,
-              title: "Goal Feasibility",
-              desc: "Your target can be achieved",
-            ),
-
-            const SizedBox(height: 30),
-
-            const Text(
-              "Tell us more",
-
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 15),
-
-            _input(controller: incomeController, label: "Income per month"),
-
-            const SizedBox(height: 12),
-
-            _input(controller: dailyController, label: "Daily expense"),
-
-            const SizedBox(height: 12),
-
-            _input(controller: biggestController, label: "Biggest expense"),
-
-            const SizedBox(height: 12),
-
-            _input(controller: habitController, label: "Consumption habit"),
-
-            const SizedBox(height: 30),
-
-            SizedBox(
-              width: double.infinity,
-
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xff063B1E),
-
-                  foregroundColor: Colors.white,
-
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    color: Color(0xff063B1E),
                   ),
                 ),
 
-                onPressed: submitProfile,
+                const SizedBox(height: 10),
 
-                child: const Text("Continue to Dashboard"),
-              ),
+                Text(
+                  "AI has analyzed your goal and financial habits",
+
+                  style: TextStyle(color: Colors.grey.shade600),
+                ),
+
+                const SizedBox(height: 30),
+
+                Container(
+                  width: double.infinity,
+
+                  padding: const EdgeInsets.all(24),
+
+                  decoration: BoxDecoration(
+                    color: const Color(0xff063B1E),
+
+                    borderRadius: BorderRadius.circular(24),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+
+                        blurRadius: 20,
+
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+
+                  child: Column(
+                    children: [
+                      const Text(
+                        "Financial Health Score",
+
+                        style: TextStyle(color: Colors.white70),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      const Text(
+                        "82",
+
+                        style: TextStyle(
+                          fontSize: 55,
+
+                          fontWeight: FontWeight.bold,
+
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+
+                          vertical: 6,
+                        ),
+
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade200,
+
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+
+                        child: const Text("Excellent"),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
+                const Text(
+                  "AI Analysis",
+
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 15),
+
+                _AnalysisCard(
+                  icon: Icons.savings,
+
+                  title: "Saving Potential",
+
+                  desc: "Your goal has a realistic saving plan",
+                ),
+
+                _AnalysisCard(
+                  icon: Icons.analytics,
+
+                  title: "Spending Habit",
+
+                  desc: "AI detected your spending pattern",
+                ),
+
+                _AnalysisCard(
+                  icon: Icons.flag,
+
+                  title: "Goal Feasibility",
+
+                  desc: "Your target can be achieved",
+                ),
+
+                const SizedBox(height: 30),
+
+                const Text(
+                  "Tell us more",
+
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 15),
+
+                _input(controller: incomeController, label: "Income per month"),
+
+                const SizedBox(height: 12),
+
+                _input(controller: dailyController, label: "Daily expense"),
+
+                const SizedBox(height: 12),
+
+                _input(controller: biggestController, label: "Biggest expense"),
+
+                const SizedBox(height: 12),
+
+                _input(controller: habitController, label: "Consumption habit"),
+
+                const SizedBox(height: 30),
+
+                SizedBox(
+                  width: double.infinity,
+
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xff063B1E),
+
+                      foregroundColor: Colors.white,
+
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+
+                    onPressed: submitProfile,
+
+                    child: const Text("Continue to Dashboard"),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -244,6 +265,8 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
 
       decoration: InputDecoration(
         labelText: label,
+
+        prefixIcon: const Icon(Icons.edit_outlined),
 
         filled: true,
 
@@ -285,6 +308,14 @@ class _AnalysisCard extends StatelessWidget {
         color: Colors.white,
 
         borderRadius: BorderRadius.circular(18),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
 
       child: Row(

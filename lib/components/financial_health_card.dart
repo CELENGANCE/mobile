@@ -19,62 +19,141 @@ class FinancialHealthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
+    return Container(
+      width: double.infinity,
 
-        return Container(
-          width: double.infinity,
+      padding: const EdgeInsets.all(24),
 
-          padding: EdgeInsets.all(isMobile ? 18 : 24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xff063B1E), Color(0xff0A5A32)],
 
-          decoration: BoxDecoration(
-            color: const Color(0xff063B1E),
+          begin: Alignment.topLeft,
 
-            borderRadius: BorderRadius.circular(24),
+          end: Alignment.bottomRight,
+        ),
+
+        borderRadius: BorderRadius.circular(28),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+
+            blurRadius: 25,
+
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+
+            top: -30,
+
+            child: Container(
+              width: 120,
+
+              height: 120,
+
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+
+                color: const Color(0xffffd6e8).withOpacity(0.25),
+              ),
+            ),
           ),
 
-          child: Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-              if (isMobile)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-                  children: [
-                    _scoreContent(fontSize: 38),
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
 
-                    const SizedBox(height: 18),
+                    children: [
+                      const Text(
+                        "Financial Health",
 
-                    _scoreCircle(size: 75),
-                  ],
-                )
-              else
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        style: TextStyle(color: Colors.white70, fontSize: 15),
+                      ),
 
-                  children: [
-                    _scoreContent(fontSize: 44),
+                      const SizedBox(height: 8),
 
-                    _scoreCircle(size: 90),
-                  ],
-                ),
+                      Text(
+                        "$score",
 
-              const SizedBox(height: 20),
+                        style: const TextStyle(
+                          color: Colors.white,
+
+                          fontSize: 52,
+
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      Text(
+                        getStatus(),
+
+                        style: const TextStyle(
+                          color: Color(0xffFFD6E8),
+
+                          fontSize: 18,
+
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  Container(
+                    width: 90,
+
+                    height: 90,
+
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+
+                      border: Border.all(color: Colors.white, width: 5),
+                    ),
+
+                    child: Center(
+                      child: Text(
+                        "$score%",
+
+                        style: const TextStyle(
+                          color: Colors.white,
+
+                          fontSize: 18,
+
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 22),
 
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
 
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.12),
 
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                 ),
 
                 child: const Row(
                   children: [
-                    Icon(Icons.auto_awesome, color: Colors.white, size: 20),
+                    Icon(Icons.auto_awesome, color: Color(0xffffd6e8)),
 
                     SizedBox(width: 10),
 
@@ -89,19 +168,21 @@ class FinancialHealthCard extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
               SizedBox(
                 width: double.infinity,
 
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
 
-                    side: const BorderSide(color: Colors.white54),
+                    foregroundColor: const Color(0xff063B1E),
+
+                    padding: const EdgeInsets.symmetric(vertical: 15),
 
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
 
@@ -115,82 +196,16 @@ class FinancialHealthCard extends StatelessWidget {
                     );
                   },
 
-                  child: const Text("Add Transaction"),
+                  child: const Text(
+                    "Add Transaction",
+
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _scoreContent({required double fontSize}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-
-      children: [
-        const Text(
-          "Financial Health",
-
-          style: TextStyle(color: Colors.white70, fontSize: 15),
-        ),
-
-        const SizedBox(height: 10),
-
-        Text(
-          "$score",
-
-          style: TextStyle(
-            color: Colors.white,
-
-            fontSize: fontSize,
-
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        const SizedBox(height: 5),
-
-        Text(
-          getStatus(),
-
-          style: const TextStyle(
-            color: Colors.white,
-
-            fontSize: 20,
-
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _scoreCircle({required double size}) {
-    return Container(
-      width: size,
-
-      height: size,
-
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-
-        border: Border.all(color: Colors.white, width: 6),
-      ),
-
-      child: Center(
-        child: Text(
-          "$score%",
-
-          style: TextStyle(
-            color: Colors.white,
-
-            fontSize: size < 80 ? 16 : 18,
-
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        ],
       ),
     );
   }

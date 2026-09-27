@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'goal_input_screen.dart';
+import 'login_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -11,144 +12,240 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final nameController = TextEditingController();
-
   final emailController = TextEditingController();
-
   final passwordController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xffF7FAF7),
+      backgroundColor: Colors.white,
 
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topRight,
 
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            radius: 1.2,
 
-            children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+            colors: [Color(0xffffe3ef), Colors.white],
+          ),
+        ),
 
-                icon: const Icon(Icons.arrow_back),
-              ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
 
-              const SizedBox(height: 35),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
 
-              const Text(
-                "Create Account",
-
-                style: TextStyle(
-                  fontSize: 34,
-
-                  fontWeight: FontWeight.bold,
-
-                  color: Color(0xff063B1E),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              const Text(
-                "Start your journey to\nbetter financial management",
-
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-
-              const SizedBox(height: 40),
-
-              _inputLabel("Full Name"),
-
-              TextField(
-                controller: nameController,
-
-                decoration: _inputDecoration("Enter your name"),
-              ),
-
-              const SizedBox(height: 20),
-
-              _inputLabel("Email"),
-
-              TextField(
-                controller: emailController,
-
-                decoration: _inputDecoration("Enter your email"),
-              ),
-
-              const SizedBox(height: 20),
-
-              _inputLabel("Password"),
-
-              TextField(
-                controller: passwordController,
-
-                obscureText: true,
-
-                decoration: _inputDecoration("Create password"),
-              ),
-
-              const SizedBox(height: 35),
-
-              SizedBox(
-                width: double.infinity,
-
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xff063B1E),
-
-                    foregroundColor: Colors.white,
-
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-
+              children: [
+                IconButton(
                   onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-
-                      MaterialPageRoute(
-                        builder: (context) => const GoalInputScreen(),
-                      ),
-                    );
+                    Navigator.pop(context);
                   },
 
-                  child: const Text("Create Account"),
+                  icon: const Icon(Icons.arrow_back),
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 20),
+
+                Center(
+                  child: Container(
+                    width: 60,
+
+                    height: 60,
+
+                    decoration: BoxDecoration(
+                      color: const Color(0xff063B1E),
+
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+
+                    child: const Icon(
+                      Icons.star,
+
+                      color: Colors.white,
+
+                      size: 30,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                const Center(
+                  child: Text(
+                    "Create Account",
+
+                    style: TextStyle(
+                      fontSize: 32,
+
+                      fontWeight: FontWeight.bold,
+
+                      color: Color(0xff063B1E),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                const Center(
+                  child: Text(
+                    "Start your journey to\nbetter financial management",
+
+                    textAlign: TextAlign.center,
+
+                    style: TextStyle(color: Colors.grey, fontSize: 15),
+                  ),
+                ),
+
+                const SizedBox(height: 35),
+
+                Container(
+                  padding: const EdgeInsets.all(20),
+
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+
+                    borderRadius: BorderRadius.circular(26),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+
+                        blurRadius: 20,
+
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      _field("Full Name", nameController, Icons.person_outline),
+
+                      _field("Email", emailController, Icons.email_outlined),
+
+                      _field(
+                        "Password",
+
+                        passwordController,
+
+                        Icons.lock_outline,
+
+                        password: true,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      SizedBox(
+                        width: double.infinity,
+
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xff063B1E),
+
+                            foregroundColor: Colors.white,
+
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+
+                              MaterialPageRoute(
+                                builder: (context) => const GoalInputScreen(),
+                              ),
+                            );
+                          },
+
+                          child: const Text("Create Account"),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 25),
+
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+
+                    children: [
+                      const Text("Already have an account? "),
+
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushReplacement(
+                            context,
+
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
+                          );
+                        },
+
+                        child: const Text(
+                          "Login",
+
+                          style: TextStyle(
+                            color: Color(0xff063B1E),
+
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _inputLabel(String text) {
+  Widget _field(
+    String hint,
+
+    TextEditingController controller,
+
+    IconData icon, {
+
+    bool password = false,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 16),
 
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
-    );
-  }
+      child: TextField(
+        controller: controller,
 
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
+        obscureText: password,
 
-      filled: true,
+        decoration: InputDecoration(
+          hintText: hint,
 
-      fillColor: Colors.white,
+          prefixIcon: Icon(icon),
 
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+          filled: true,
 
-        borderSide: BorderSide.none,
+          fillColor: const Color(0xffF7FAF7),
+
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+
+            borderSide: BorderSide.none,
+          ),
+        ),
       ),
     );
   }

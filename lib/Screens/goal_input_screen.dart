@@ -21,11 +21,15 @@ class _GoalInputScreenState extends State<GoalInputScreen> {
   void _submitGoal() {
     Navigator.push(
       context,
+
       MaterialPageRoute(
         builder: (context) => AIAnalysisScreen(
           name: _nameController.text,
+
           goal: _goalController.text,
+
           price: _priceController.text,
+
           duration: _durationController.text,
         ),
       ),
@@ -35,66 +39,232 @@ class _GoalInputScreenState extends State<GoalInputScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Buat Target Menabung")),
+      backgroundColor: Colors.white,
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topRight,
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+            radius: 1.2,
 
-          children: [
-            const Text(
-              "Yuk, tentukan target nabung kamu!",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            colors: [Color(0xffffe3ef), Colors.white],
+          ),
+        ),
+
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+
+                      height: 42,
+
+                      decoration: BoxDecoration(
+                        color: const Color(0xff063B1E),
+
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+
+                      child: const Icon(Icons.star, color: Colors.white),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    const Text(
+                      "Celengance",
+
+                      style: TextStyle(
+                        fontSize: 20,
+
+                        fontWeight: FontWeight.bold,
+
+                        color: Color(0xff063B1E),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 35),
+
+                Container(
+                  padding: const EdgeInsets.all(20),
+
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+
+                    borderRadius: BorderRadius.circular(26),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(.05),
+
+                        blurRadius: 20,
+                      ),
+                    ],
+                  ),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      const Text(
+                        "Step 1 of 3",
+
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+
+                        child: const LinearProgressIndicator(
+                          value: 0.33,
+
+                          minHeight: 8,
+
+                          backgroundColor: Color(0xffE8EFEA),
+
+                          color: Color(0xff063B1E),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      const Text(
+                        "Let's define your\nfinancial goal",
+
+                        style: TextStyle(
+                          fontSize: 28,
+
+                          height: 1.1,
+
+                          fontWeight: FontWeight.bold,
+
+                          color: Color(0xff063B1E),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      const Text(
+                        "Tell us what you want to achieve\n"
+                        "and AI will help plan your journey.",
+
+                        style: TextStyle(color: Colors.grey, height: 1.5),
+                      ),
+
+                      const SizedBox(height: 28),
+
+                      _field(
+                        "Your Name",
+
+                        _nameController,
+
+                        Icons.person_outline,
+                      ),
+
+                      _field(
+                        "Financial Goal",
+
+                        _goalController,
+
+                        Icons.flag_outlined,
+                      ),
+
+                      _field(
+                        "Target Amount",
+
+                        _priceController,
+
+                        Icons.payments_outlined,
+
+                        number: true,
+                      ),
+
+                      _field(
+                        "Saving Duration (months)",
+
+                        _durationController,
+
+                        Icons.calendar_month_outlined,
+
+                        number: true,
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      SizedBox(
+                        width: double.infinity,
+
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xff063B1E),
+
+                            foregroundColor: Colors.white,
+
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+
+                          onPressed: _submitGoal,
+
+                          child: const Text("Continue →"),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
 
-            const SizedBox(height: 20),
+  Widget _field(
+    String hint,
 
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: "Nama Kamu",
-                border: OutlineInputBorder(),
-              ),
-            ),
+    TextEditingController controller,
 
-            const SizedBox(height: 12),
+    IconData icon, {
 
-            TextField(
-              controller: _goalController,
-              decoration: const InputDecoration(
-                labelText: "Mau nabung buat apa?",
-                border: OutlineInputBorder(),
-              ),
-            ),
+    bool number = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
 
-            const SizedBox(height: 12),
+      child: TextField(
+        controller: controller,
 
-            TextField(
-              controller: _priceController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: "Harga target (Rp)",
-                border: OutlineInputBorder(),
-              ),
-            ),
+        keyboardType: number ? TextInputType.number : TextInputType.text,
 
-            const SizedBox(height: 12),
+        decoration: InputDecoration(
+          hintText: hint,
 
-            TextField(
-              controller: _durationController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: "Durasi menabung (bulan)",
-                border: OutlineInputBorder(),
-              ),
-            ),
+          prefixIcon: Icon(icon),
 
-            const SizedBox(height: 24),
+          filled: true,
 
-            ElevatedButton(onPressed: _submitGoal, child: const Text("Lanjut")),
-          ],
+          fillColor: const Color(0xffF7FAF7),
+
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
     );

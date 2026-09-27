@@ -13,9 +13,25 @@ class InsightCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
 
       decoration: BoxDecoration(
-        color: const Color(0xffE8F0EA),
+        gradient: const LinearGradient(
+          colors: [Color(0xffE8F0EA), Color(0xffffe3ef)],
 
-        borderRadius: BorderRadius.circular(22),
+          begin: Alignment.topLeft,
+
+          end: Alignment.bottomRight,
+        ),
+
+        borderRadius: BorderRadius.circular(24),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+
+            blurRadius: 18,
+
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
 
       child: Column(
@@ -23,26 +39,32 @@ class InsightCard extends StatelessWidget {
 
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
             children: [
               Container(
-                width: 42,
+                width: 46,
 
-                height: 42,
+                height: 46,
 
                 decoration: BoxDecoration(
                   color: const Color(0xff063B1E),
 
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
+
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.12),
+
+                      blurRadius: 10,
+                    ),
+                  ],
                 ),
 
                 child: const Icon(
-                  Icons.auto_awesome,
+                  Icons.auto_awesome_rounded,
 
                   color: Colors.white,
 
-                  size: 22,
+                  size: 23,
                 ),
               ),
 
@@ -57,13 +79,15 @@ class InsightCard extends StatelessWidget {
                       "AI Financial Insight",
 
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 17,
 
                         fontWeight: FontWeight.bold,
 
                         color: Color(0xff063B1E),
                       ),
                     ),
+
+                    SizedBox(height: 3),
 
                     Text(
                       "Personalized recommendation",
@@ -81,16 +105,18 @@ class InsightCard extends StatelessWidget {
           Container(
             width: double.infinity,
 
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
 
             decoration: BoxDecoration(
               color: Colors.white,
 
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
 
             child: Text(
-              insight,
+              insight.isEmpty
+                  ? "Your AI assistant is preparing your financial recommendation."
+                  : insight,
 
               style: const TextStyle(
                 fontSize: 15,

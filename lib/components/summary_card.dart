@@ -7,6 +7,7 @@ class SummaryCard extends StatelessWidget {
 
   const SummaryCard({
     super.key,
+
     required this.title,
     required this.value,
     required this.icon,
@@ -18,7 +19,7 @@ class SummaryCard extends StatelessWidget {
     }
 
     if (title == "Expense") {
-      return const Color(0xffffeaea);
+      return const Color(0xffffe3ef);
     }
 
     return const Color(0xffE8F0EA);
@@ -30,7 +31,7 @@ class SummaryCard extends StatelessWidget {
     }
 
     if (title == "Expense") {
-      return Colors.red;
+      return const Color(0xffC2185B);
     }
 
     return const Color(0xff063B1E);
@@ -41,22 +42,22 @@ class SummaryCard extends StatelessWidget {
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return Container(
-      width: isMobile ? 145 : 160,
+      width: isMobile ? 150 : 170,
 
-      padding: EdgeInsets.all(isMobile ? 14 : 18),
+      padding: const EdgeInsets.all(18),
 
       decoration: BoxDecoration(
         color: Colors.white,
 
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withOpacity(0.05),
 
-            blurRadius: 12,
+            blurRadius: 18,
 
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 7),
           ),
         ],
       ),
@@ -66,25 +67,31 @@ class SummaryCard extends StatelessWidget {
 
         children: [
           Container(
-            width: 40,
+            width: 44,
 
-            height: 40,
+            height: 44,
 
             decoration: BoxDecoration(
-              color: getIconBackground(),
+              gradient: LinearGradient(
+                colors: [getIconBackground(), Colors.white],
 
-              borderRadius: BorderRadius.circular(12),
+                begin: Alignment.topLeft,
+
+                end: Alignment.bottomRight,
+              ),
+
+              borderRadius: BorderRadius.circular(14),
             ),
 
-            child: Icon(icon, size: 21, color: getIconColor()),
+            child: Icon(icon, size: 22, color: getIconColor()),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
           Text(
             title,
 
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
           ),
 
           const SizedBox(height: 6),
@@ -97,12 +104,12 @@ class SummaryCard extends StatelessWidget {
             child: Text(
               value,
 
-              style: TextStyle(
-                fontSize: isMobile ? 16 : 18,
+              style: const TextStyle(
+                fontSize: 18,
 
                 fontWeight: FontWeight.bold,
 
-                color: const Color(0xff123524),
+                color: Color(0xff063B1E),
               ),
             ),
           ),

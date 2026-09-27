@@ -34,7 +34,7 @@ class TransactionProvider extends ChangeNotifier {
   Map<String, int> getCategorySummary() {
     Map<String, int> summary = {};
 
-    for (var item in _transactions) {
+    for (final item in _transactions) {
       summary[item.category] = (summary[item.category] ?? 0) + item.amount;
     }
 
@@ -43,14 +43,14 @@ class TransactionProvider extends ChangeNotifier {
 
   String getBiggestCategory() {
     if (_transactions.isEmpty) {
-      return "Belum ada transaksi";
+      return "No transactions yet";
     }
 
     final summary = getCategorySummary();
 
     String biggest = summary.keys.first;
 
-    for (var category in summary.keys) {
+    for (final category in summary.keys) {
       if (summary[category]! > summary[biggest]!) {
         biggest = category;
       }
