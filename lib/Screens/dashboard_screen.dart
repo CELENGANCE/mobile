@@ -116,7 +116,7 @@ class DashboardScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
 
                           children: [
-                            const DashboardHeader(),
+                            DashboardHeader(name: name),
 
                             const SizedBox(height: 30),
 
