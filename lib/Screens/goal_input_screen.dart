@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'financial_profile_screen.dart';
+import 'ai_analysis_screen.dart';
 
 class GoalInputScreen extends StatefulWidget {
   const GoalInputScreen({super.key});
@@ -11,15 +11,18 @@ class GoalInputScreen extends StatefulWidget {
 
 class _GoalInputScreenState extends State<GoalInputScreen> {
   final TextEditingController _nameController = TextEditingController();
+
   final TextEditingController _goalController = TextEditingController();
+
   final TextEditingController _priceController = TextEditingController();
+
   final TextEditingController _durationController = TextEditingController();
 
   void _submitGoal() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => FinancialProfileScreen(
+        builder: (context) => AIAnalysisScreen(
           name: _nameController.text,
           goal: _goalController.text,
           price: _priceController.text,

@@ -7,51 +7,101 @@ class InsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.blue.shade50,
+    return Container(
+      width: double.infinity,
 
-      child: Padding(
-        padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: const Color(0xffE8F0EA),
 
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
+        borderRadius: BorderRadius.circular(22),
+      ),
 
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade100,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
 
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
 
-                  child: const Icon(
-                    Icons.smart_toy_rounded,
+            children: [
+              Container(
+                width: 42,
 
-                    size: 24,
+                height: 42,
 
-                    color: Colors.blue,
-                  ),
+                decoration: BoxDecoration(
+                  color: const Color(0xff063B1E),
+
+                  borderRadius: BorderRadius.circular(14),
                 ),
 
-                const SizedBox(width: 12),
+                child: const Icon(
+                  Icons.auto_awesome,
 
-                const Text(
-                  "AI Recommendation",
+                  color: Colors.white,
 
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  size: 22,
                 ),
-              ],
+              ),
+
+              const SizedBox(width: 14),
+
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+
+                  children: [
+                    Text(
+                      "AI Financial Insight",
+
+                      style: TextStyle(
+                        fontSize: 16,
+
+                        fontWeight: FontWeight.bold,
+
+                        color: Color(0xff063B1E),
+                      ),
+                    ),
+
+                    Text(
+                      "Personalized recommendation",
+
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          Container(
+            width: double.infinity,
+
+            padding: const EdgeInsets.all(14),
+
+            decoration: BoxDecoration(
+              color: Colors.white,
+
+              borderRadius: BorderRadius.circular(16),
             ),
 
-            const SizedBox(height: 14),
+            child: Text(
+              insight,
 
-            Text(insight, style: const TextStyle(fontSize: 15, height: 1.5)),
-          ],
-        ),
+              style: const TextStyle(
+                fontSize: 15,
+
+                height: 1.5,
+
+                color: Color(0xff123524),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

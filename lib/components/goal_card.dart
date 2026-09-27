@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 
 class GoalCard extends StatelessWidget {
   final String goal;
-
   final String price;
-
   final String duration;
-
   final double progress;
 
   const GoalCard({
@@ -25,152 +22,196 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     bool isOnTrack = progress >= 0.5;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      width: double.infinity,
 
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(isMobile ? 16 : 20),
 
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
+      decoration: BoxDecoration(
+        color: Colors.white,
 
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+        borderRadius: BorderRadius.circular(24),
 
-                  child: const Icon(Icons.flag_rounded, color: Colors.blue),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+
+            blurRadius: 15,
+
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+
+                height: 44,
+
+                decoration: BoxDecoration(
+                  color: const Color(0xffE4F1E6),
+
+                  borderRadius: BorderRadius.circular(14),
                 ),
 
-                const SizedBox(width: 12),
+                child: const Icon(Icons.flag_rounded, color: Color(0xff063B1E)),
+              ),
 
-                Expanded(
-                  child: Text(
-                    goal,
+              const SizedBox(width: 12),
 
-                    style: const TextStyle(
-                      fontSize: 20,
-
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-              children: [
-                Column(
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     const Text(
-                      "Target",
+                      "Saving Goal",
 
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                      style: TextStyle(color: Colors.grey, fontSize: 13),
                     ),
 
-                    const SizedBox(height: 4),
-
                     Text(
-                      price,
+                      goal,
+
+                      maxLines: 2,
+
+                      overflow: TextOverflow.ellipsis,
 
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 19,
 
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
+              ),
+            ],
+          ),
 
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+          const SizedBox(height: 22),
 
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 350) {
+                return Column(
                   children: [
-                    const Text(
-                      "Durasi",
+                    _infoItem("Target", price),
 
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
-                    ),
+                    const SizedBox(height: 12),
 
-                    const SizedBox(height: 4),
-
-                    Text(
-                      "$duration bulan",
-
-                      style: const TextStyle(
-                        fontSize: 16,
-
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    _infoItem("Duration", "$duration months"),
                   ],
-                ),
-              ],
+                );
+              }
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                children: [
+                  _infoItem("Target", price),
+
+                  _infoItem("Duration", "$duration months"),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+
+            child: LinearProgressIndicator(
+              value: progress,
+
+              minHeight: 10,
+
+              backgroundColor: const Color(0xffE8EFEA),
+
+              color: const Color(0xff063B1E),
             ),
+          ),
 
-            const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-              child: LinearProgressIndicator(value: progress, minHeight: 10),
-            ),
+            children: [
+              Flexible(
+                child: Text(
+                  "${(progress * 100).toStringAsFixed(0)}% completed",
 
-            const SizedBox(height: 10),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-              children: [
-                Text(
-                  "${(progress * 100).toStringAsFixed(0)}% tercapai",
+                  overflow: TextOverflow.ellipsis,
 
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
+              ),
 
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
+              const SizedBox(width: 8),
 
-                    vertical: 5,
-                  ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
 
-                  decoration: BoxDecoration(
+                  vertical: 6,
+                ),
+
+                decoration: BoxDecoration(
+                  color: isOnTrack
+                      ? const Color(0xffE4F1E6)
+                      : const Color(0xffFFF4E5),
+
+                  borderRadius: BorderRadius.circular(20),
+                ),
+
+                child: Text(
+                  isOnTrack ? "On Track" : "Need Focus",
+
+                  style: TextStyle(
+                    fontSize: 12,
+
+                    fontWeight: FontWeight.bold,
+
                     color: isOnTrack
-                        ? Colors.green.shade50
-                        : Colors.orange.shade50,
-
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-
-                  child: Text(
-                    isOnTrack ? "On Track" : "Perlu Fokus",
-
-                    style: TextStyle(
-                      fontSize: 12,
-
-                      fontWeight: FontWeight.bold,
-
-                      color: isOnTrack ? Colors.green : Colors.orange,
-                    ),
+                        ? const Color(0xff2E7D32)
+                        : Colors.orange.shade700,
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _infoItem(String title, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+
+      children: [
+        Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+
+        const SizedBox(height: 5),
+
+        Text(
+          value,
+
+          overflow: TextOverflow.ellipsis,
+
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+      ],
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../services/transaction_service.dart';
+import '../providers/transaction_provider.dart';
 
 class TransactionScreen extends StatefulWidget {
   const TransactionScreen({super.key});
@@ -16,11 +17,15 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
   String selectedCategory = "Makanan";
 
-  List<String> categories = [
+  final List<String> categories = [
     "Makanan",
+
     "Transportasi",
+
     "Hiburan",
+
     "Belanja",
+
     "Lainnya",
   ];
 
@@ -33,7 +38,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
       return;
     }
 
-    TransactionService.addTransaction(
+    context.read<TransactionProvider>().addTransaction(
       name: nameController.text,
 
       amount: int.parse(amountController.text),
@@ -45,8 +50,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
     amountController.clear();
 
-    setState(() {});
-
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Transaksi berhasil disimpan")),
     );
@@ -54,6 +57,8 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final transactionProvider = context.watch<TransactionProvider>();
+
     return Scaffold(
       appBar: AppBar(title: const Text("Tambah Transaksi")),
 
@@ -140,18 +145,16 @@ class _TransactionScreenState extends State<TransactionScreen> {
 
             Expanded(
               child: ListView.builder(
-                itemCount: TransactionService.transactions.length,
+                itemCount: transactionProvider.transactions.length,
 
                 itemBuilder: (context, index) {
-                  final item = TransactionService.transactions[index];
+                  final item = transactionProvider.transactions[index];
 
                   return Card(
                     child: ListTile(
-                      title: Text(item["name"]),
+                      title: Text(item.name),
 
-                      subtitle: Text(
-                        "${item["category"]} - Rp${item["amount"]}",
-                      ),
+                      subtitle: Text("${item.category} - Rp${item.amount}"),
                     ),
                   );
                 },

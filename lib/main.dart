@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'screens/goal_input_screen.dart';
+import 'screens/landing_screen.dart';
+
+import 'providers/transaction_provider.dart';
 
 void main() {
   runApp(const CelenganceApp());
@@ -11,38 +14,70 @@ class CelenganceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Celengance',
+    return ChangeNotifierProvider(
+      create: (_) => TransactionProvider(),
 
-      debugShowCheckedModeBanner: false,
+      child: MaterialApp(
+        title: 'Celengance',
 
-      theme: ThemeData(
-        useMaterial3: true,
+        debugShowCheckedModeBanner: false,
 
-        fontFamily: 'Inter',
+        theme: ThemeData(
+          useMaterial3: true,
 
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+          fontFamily: 'Inter',
 
-        scaffoldBackgroundColor: const Color(0xffF8F9FB),
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff063B1E)),
 
-        appBarTheme: const AppBarTheme(
-          elevation: 0,
+          scaffoldBackgroundColor: const Color(0xffF7FAF7),
 
-          backgroundColor: Colors.transparent,
+          appBarTheme: const AppBarTheme(
+            elevation: 0,
 
-          foregroundColor: Colors.black,
-        ),
+            backgroundColor: Colors.transparent,
 
-        cardTheme: CardThemeData(
-          elevation: 0,
+            foregroundColor: Colors.black,
+          ),
 
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          cardTheme: CardThemeData(
+            elevation: 0,
+
+            color: Colors.white,
+
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+
+            fillColor: Colors.white,
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+
+              borderSide: BorderSide.none,
+            ),
+          ),
+
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xff063B1E),
+
+              foregroundColor: Colors.white,
+
+              padding: const EdgeInsets.symmetric(vertical: 16),
+
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
           ),
         ),
-      ),
 
-      home: const GoalInputScreen(),
+        home: const LandingScreen(),
+      ),
     );
   }
 }
