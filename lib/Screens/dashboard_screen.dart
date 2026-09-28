@@ -24,6 +24,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
   final String income;
   final String daily;
   final bool autoAnalyzeWithAI;
+  final bool localDemo;
 
   const DashboardScreen({
     super.key,
@@ -34,6 +35,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
     required this.income,
     required this.daily,
     this.autoAnalyzeWithAI = true,
+    this.localDemo = false,
   });
 
   @override
@@ -60,9 +62,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _loadTransactionSummary();
-    if (widget.autoAnalyzeWithAI) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
+    if (!widget.localDemo) {
+      _loadTransactionSummary();
+      if (widget.autoAnalyzeWithAI) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
+      }
     }
   }
 
