@@ -76,6 +76,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  void openDemo() {
+    const demoName = 'Pengguna Demo';
+    ref.read(authProvider.notifier).setAuth(
+      token: '',
+      name: demoName,
+      onboardingCompleted: true,
+    );
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const DashboardScreen(
+          name: demoName,
+          goal: 'Dashboard',
+          price: '0',
+          duration: '1',
+          income: '0',
+          daily: '0',
+          localDemo: true,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     nameController.dispose();
@@ -135,6 +158,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: FilledButton.styleFrom(backgroundColor: forest, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                           child: Text(loading ? 'Memproses...' : signIn ? 'Continue' : 'Create Account', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: loading ? null : openDemo,
+                        icon: const Icon(Icons.visibility_outlined, size: 15),
+                        label: const Text('Masuk sebagai Demo', style: TextStyle(fontSize: 10)),
+                        style: TextButton.styleFrom(foregroundColor: forest),
                       ),
                     ]),
                   ),
