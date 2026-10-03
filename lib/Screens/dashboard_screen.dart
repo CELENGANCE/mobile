@@ -327,7 +327,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
                     Row(
                       children: [
-                        _pill('KEEP IT UP!', const Color(0xFFD6F0DF), forest),
+                        _pill('KEEP IT UP', const Color(0xFFD6F0DF), forest),
                         const SizedBox(width: 7),
                         const Text(
                           'Here is your financial overview',
