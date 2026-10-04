@@ -308,10 +308,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           : 'Create an account',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        fontSize: 22,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFF19231D),
-                                        letterSpacing: -0.3,
+                                        letterSpacing: -0.2,
                                       ),
                                     ),
 
@@ -326,9 +326,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           : 'Enter your details below to create your account',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 11,
                                         color: Color(0xFF9BA29D),
-                                        height: 1.4,
+                                        height: 1.35,
                                       ),
                                     ),
 
@@ -338,8 +338,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     // SIGN IN / SIGN UP SWITCH
                                     // ========================================
                                     Container(
-                                      height: 44,
-                                      padding: const EdgeInsets.all(3),
+                                      height: 30,
+                                      padding: const EdgeInsets.all(2),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFEFF2F0),
                                         borderRadius: BorderRadius.circular(14),
@@ -510,7 +510,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 38,
+          height: 30,
           decoration: BoxDecoration(
             color: active ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(11),
@@ -553,10 +553,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       keyboardType: hint.startsWith('Email')
           ? TextInputType.emailAddress
           : TextInputType.text,
-      style: const TextStyle(fontSize: 14, color: Color(0xFF19231D)),
+      style: const TextStyle(fontSize: 12, color: Color(0xFF19231D)),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF9BA29D)),
+        hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF9BA29D)),
         prefixIcon: Icon(icon, size: 20, color: Color(0xFF5A645D)),
         suffixIcon: obscure
             ? IconButton(
@@ -574,10 +574,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               )
             : null,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 15,
-        ),
+
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(
