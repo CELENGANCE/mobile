@@ -778,7 +778,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ),
         const Text(
-          'of Rp 200.000.000',
+          'of Rp 20.000.000',
           style: TextStyle(fontSize: 7, color: Color(0xFF9AA49D)),
         ),
         const SizedBox(height: 9),
