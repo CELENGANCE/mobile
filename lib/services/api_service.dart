@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'secure_storage_service.dart';
 
 class ApiService {
   static const String _configuredBaseUrl = String.fromEnvironment(
@@ -16,14 +17,12 @@ class ApiService {
     return 'http://localhost:4000/api';
   }
 
-  static const String tokenKey = 'celengance_token';
-
   static int _parseMoney(dynamic value) =>
       num.tryParse(value?.toString() ?? '')?.round() ?? 0;
 
+  // Membaca token otentikasi secara aman dari FlutterSecureStorage
   static Future<String?> readToken() async {
-    final preferences = await SharedPreferences.getInstance();
-    return preferences.getString(tokenKey);
+    return await SecureStorageService.readToken();
   }
 
   static Future<Map<String, dynamic>> _request(
@@ -31,8 +30,8 @@ class ApiService {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final preferences = await SharedPreferences.getInstance();
-    final token = preferences.getString(tokenKey);
+    // Ambil token dari FlutterSecureStorage
+    final token = await SecureStorageService.readToken();
     final headers = {
       'Content-Type': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
@@ -50,6 +49,7 @@ class ApiService {
         headers: headers,
         body: jsonEncode(body ?? {}),
       ),
+      'DELETE' => await http.delete(uri, headers: headers),
       _ => throw Exception('Unsupported HTTP method'),
     };
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -65,9 +65,14 @@ class ApiService {
       '/auth/login',
       body: {'email': email, 'password': password},
     );
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(tokenKey, response['token'] as String);
+    // Simpan token otentikasi ke FlutterSecureStorage (bukan ke SharedPreferences)
+    await SecureStorageService.saveToken(response['token'] as String);
     return response['data']['onboarding_completed'] as bool? ?? true;
+  }
+
+  static Future<void> logout() async {
+    // Hapus token saat logout
+    await SecureStorageService.clearToken();
   }
 
   static Future<bool> register({
