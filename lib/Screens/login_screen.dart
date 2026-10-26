@@ -141,74 +141,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: background,
       body: Stack(
         children: [
-          // ============================================================
-          // PINK GLOW - TOP RIGHT
-          // ============================================================
+          // PINK RADIAL GLOW - TOP
           Positioned(
-            top: -150,
-            right: -130,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
-              child: Container(
-                width: 380,
-                height: 380,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0xFFF75D80),
-                      Color(0x66F75D80),
-                      Color(0x00F75D80),
-                    ],
-                    stops: [0.0, 0.45, 1.0],
+            top: -180,
+            right: -150,
+            child: IgnorePointer(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 55, sigmaY: 55),
+                child: Container(
+                  width: 480,
+                  height: 480,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      radius: 0.8,
+                      colors: [
+                        Color(0x44F5A9BE),
+                        Color(0x22F5A9BE),
+                        Color(0x00F5A9BE),
+                      ],
+                      stops: [0.0, 0.5, 1.0],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
 
-          // ============================================================
-          // PINK GLOW - BOTTOM LEFT
-          // ============================================================
+          // MINT RADIAL GLOW - BOTTOM
           Positioned(
-            bottom: -180,
-            left: -150,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-              child: Container(
-                width: 420,
-                height: 420,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0xFFF75D80),
-                      Color(0x55F75D80),
-                      Color(0x00F75D80),
-                    ],
-                    stops: [0.0, 0.45, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // SUBTLE GREEN GLOW - LEFT CENTER
-          // ============================================================
-          Positioned(
-            top: 260,
-            left: -190,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-              child: Container(
-                width: 380,
-                height: 380,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [Color(0x330A280F), Color(0x000A280F)],
-                    stops: [0.0, 1.0],
+            bottom: -220,
+            left: -160,
+            child: IgnorePointer(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 65, sigmaY: 65),
+                child: Container(
+                  width: 520,
+                  height: 520,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      radius: 0.85,
+                      colors: [
+                        Color(0x443E9B68),
+                        Color(0x1A3E9B68),
+                        Color(0x003E9B68),
+                      ],
+                      stops: [0.0, 0.5, 1.0],
+                    ),
                   ),
                 ),
               ),
