@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
+import '../widgets/celengance_header.dart';
 import 'financial_profile_screen.dart';
 
 class GoalInputScreen extends ConsumerStatefulWidget {
-  const GoalInputScreen({super.key});
+  final bool returnToGoals;
+
+  const GoalInputScreen({super.key, this.returnToGoals = false});
 
   @override
   ConsumerState<GoalInputScreen> createState() => _GoalInputScreenState();
@@ -40,7 +43,9 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
     if ((token ?? '').isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Silakan login ulang sebelum membuat goal.')),
+        const SnackBar(
+          content: Text('Silakan login ulang sebelum membuat goal.'),
+        ),
       );
       return;
     }
@@ -62,13 +67,20 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
     } catch (exception) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(exception.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(
+          content: Text(exception.toString().replaceFirst('Exception: ', '')),
+        ),
       );
       setState(() => _saving = false);
       return;
     }
 
     if (!mounted) return;
+
+    if (widget.returnToGoals) {
+      Navigator.pop(context);
+      return;
+    }
 
     final currentUser = ref.read(authProvider).name ?? 'Celengance';
     Navigator.pushReplacement(
@@ -87,6 +99,11 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
   }
 
   void _skip() {
+    if (widget.returnToGoals) {
+      Navigator.pop(context);
+      return;
+    }
+
     final currentUser = ref.read(authProvider).name ?? 'Celengance';
     Navigator.pushReplacement(
       context,
@@ -126,69 +143,13 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              child: Row(
-                children: [
-                  const Icon(Icons.menu_rounded, color: forest, size: 22),
-                  const SizedBox(width: 12),
-                  const Icon(Icons.savings_rounded, color: forest, size: 20),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      'Celengance',
-                      style: TextStyle(
-                        color: forest,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: const Color(0xFFDDE8DF),
-                    child: Text(
-                      (ref.read(authProvider).name ?? 'C').isEmpty
-                          ? 'C'
-                          : (ref.read(authProvider).name ?? 'C')
-                              .substring(0, 1)
-                              .toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: forest,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            CelenganceHeader(name: ref.read(authProvider).name ?? ''),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'LANGKAH 1 DARI 3',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: muted,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: const LinearProgressIndicator(
-                        value: 1 / 3,
-                        minHeight: 5,
-                        color: Color(0xFF87B79A),
-                        backgroundColor: Color(0xFFDCE4DE),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
                     const Text(
                       'Yuk, tentukan tujuan\nkeuanganmu',
                       style: TextStyle(
@@ -312,12 +273,14 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
                           child: const Text('Kembali'),
                         ),
                         const Spacer(),
-                        TextButton(
-                          onPressed: _skip,
-                          style: TextButton.styleFrom(foregroundColor: muted),
-                          child: const Text('Lewati'),
-                        ),
-                        const SizedBox(width: 7),
+                        if (!widget.returnToGoals) ...[
+                          TextButton(
+                            onPressed: _skip,
+                            style: TextButton.styleFrom(foregroundColor: muted),
+                            child: const Text('Lewati'),
+                          ),
+                          const SizedBox(width: 7),
+                        ],
                         FilledButton.icon(
                           onPressed: _saving ? null : _submitGoal,
                           icon: const Icon(

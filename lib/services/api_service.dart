@@ -4,6 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+class LoginResult {
+  final String name;
+  final bool onboardingCompleted;
+
+  const LoginResult({required this.name, required this.onboardingCompleted});
+}
+
 class ApiService {
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
@@ -59,7 +66,7 @@ class ApiService {
     return data;
   }
 
-  static Future<bool> login(String email, String password) async {
+  static Future<LoginResult> login(String email, String password) async {
     final response = await _request(
       'POST',
       '/auth/login',
@@ -67,10 +74,14 @@ class ApiService {
     );
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(tokenKey, response['token'] as String);
-    return response['data']['onboarding_completed'] as bool? ?? true;
+    final user = response['data'] as Map<String, dynamic>;
+    return LoginResult(
+      name: user['name'] as String? ?? '',
+      onboardingCompleted: user['onboarding_completed'] as bool? ?? true,
+    );
   }
 
-  static Future<bool> register({
+  static Future<LoginResult> register({
     required String name,
     required String email,
     required String password,
@@ -111,7 +122,8 @@ class ApiService {
 
     final fallback = type == 'income' ? 'Salary' : 'Bills';
     for (final category in categories) {
-      if ((category['name'] as String? ?? '').toLowerCase() == fallback.toLowerCase()) {
+      if ((category['name'] as String? ?? '').toLowerCase() ==
+          fallback.toLowerCase()) {
         return int.parse(category['id'].toString());
       }
     }
@@ -219,15 +231,64 @@ class ApiService {
     );
   }
 
-  static Future<void> depositToGoal({
+  static Future<int> depositToGoal({
     required int goalId,
     required int amount,
   }) async {
-    await _request(
+    final response = await _request(
       'POST',
       '/goals/$goalId/deposit',
       body: {'amount': amount},
     );
+    final data = response['data'];
+    if (data is! Map || data['remaining_savings_amount'] is! num) {
+      throw Exception('Backend returned an invalid savings allocation balance');
+    }
+    return (data['remaining_savings_amount'] as num).round();
+  }
+
+  static Future<Map<String, dynamic>> allocateSavingsToGoals({
+    required List<Map<String, int>> allocations,
+  }) async {
+    final response = await _request(
+      'POST',
+      '/goals/allocate',
+      body: {'allocations': allocations},
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['remaining_savings_amount'] is! num ||
+        data['goals'] is! List) {
+      throw Exception('Backend returned an invalid savings allocation');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  static Future<Map<String, int>> transferGoalAmount({
+    required int sourceGoalId,
+    required int targetGoalId,
+    required int amount,
+  }) async {
+    final response = await _request(
+      'POST',
+      '/goals/$sourceGoalId/transfer',
+      body: {'target_goal_id': targetGoalId, 'amount': amount},
+    );
+    final data = response['data'];
+    if (data is! Map ||
+        data['source_goal'] is! Map ||
+        data['target_goal'] is! Map) {
+      throw Exception('Backend returned invalid transferred goal balances');
+    }
+    final source = data['source_goal'] as Map;
+    final target = data['target_goal'] as Map;
+    if (source['current_amount'] is! num || target['current_amount'] is! num) {
+      throw Exception('Backend returned invalid transferred goal balances');
+    }
+    return {
+      'source_current_amount': (source['current_amount'] as num).round(),
+      'target_current_amount': (target['current_amount'] as num).round(),
+    };
   }
 
   static Future<void> updateGoal({
@@ -239,11 +300,7 @@ class ApiService {
     await _request(
       'PUT',
       '/goals/$id',
-      body: {
-        'name': name,
-        'target_amount': targetAmount,
-        'deadline': deadline,
-      },
+      body: {'name': name, 'target_amount': targetAmount, 'deadline': deadline},
     );
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'dashboard_screen.dart';
 import '../services/api_service.dart';
+import '../widgets/celengance_header.dart';
 
 class FinancialProfileScreen extends StatefulWidget {
   final String name;
@@ -48,9 +49,8 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
       );
     } catch (exception) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(exception.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(exception.toString())));
         setState(() => _saving = false);
       }
       return;
@@ -82,39 +82,7 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              child: Row(
-                children: [
-                  const Icon(Icons.menu_rounded, color: forest, size: 22),
-                  const SizedBox(width: 12),
-                  const Icon(Icons.savings_rounded, color: forest, size: 20),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      'Celengance',
-                      style: TextStyle(
-                        color: forest,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: const Color(0xFFDDE8DF),
-                    child: Text(
-                      widget.name.isEmpty ? 'C' : widget.name[0].toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: forest,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            CelenganceHeader(name: widget.name),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -207,7 +175,9 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                                   Icons.arrow_forward_rounded,
                                   size: 17,
                                 ),
-                          label: Text(_saving ? 'Menyimpan' : 'Lanjut Analisis'),
+                          label: Text(
+                            _saving ? 'Menyimpan' : 'Lanjut Analisis',
+                          ),
                           style: FilledButton.styleFrom(
                             backgroundColor: forest,
                             foregroundColor: Colors.white,
@@ -227,11 +197,7 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
 
   Widget _fieldLabel(String label, Color forest) => Text(
     label,
-    style: TextStyle(
-      fontSize: 12,
-      color: forest,
-      fontWeight: FontWeight.w700,
-    ),
+    style: TextStyle(fontSize: 12, color: forest, fontWeight: FontWeight.w700),
   );
 
   Widget _input(
