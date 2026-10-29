@@ -1,75 +1,30 @@
-# Celengance Mobile Application
+## Local Database and Offline Support
 
-## Project Overview
+Celengance Mobile uses Drift as its local database for structured transaction data.
 
-Celengance is an AI Financial Goal Achievement Assistant application built using Flutter. 
-The application helps users manage financial goals, record transactions, and receive financial insights.
+### Local Transaction Storage
+- Transaction data fetched from the backend can be stored in the local database.
+- The `lastFetched` field records the fetch time in UTC milliseconds.
+- Local transaction data can be loaded when the API request fails.
 
-## Figma Design
+### Reactive Data Updates
+- Drift's `.watch()` stream observes changes in the local transaction table.
+- Riverpod manages transaction state and makes updated data available to the UI.
 
-[Open Figma Design](https://www.figma.com/design/7WvUgNFCu4ZjtvRzDF19HF/BABI)
-## Technology Stack
+### Offline Support
+- The application includes a local-data fallback when fetching transactions from the API fails.
+- Full offline transaction creation, editing, and deletion still need to be verified.
 
-- Flutter
-- Dart
-- Provider (Global State Management)
-- FL Chart
+## Secure Storage
 
-## Implemented Screens
+The project includes `flutter_secure_storage` for secure storage of sensitive values such as authentication tokens.
 
-- Landing Screen
-- Login Screen
-- Signup Screen
-- Goal Input Screen
-- AI Analysis Screen
-- Financial Profile Screen
-- Dashboard Screen
-- Transaction Screen
+Sensitive credentials should not be stored in `shared_preferences`.
 
-## Advanced UI Implementation
+## Current Implementation Notes
 
-Implemented Flutter advanced UI:
+- Flutter and Dart are used for mobile application development.
+- Riverpod is used for transaction state management.
+- Drift is used for structured local transaction storage.
+- The Figma design is available in the link above.
 
-- CustomScrollView
-- SliverAppBar
-- LayoutBuilder
-- Responsive Sidebar Drawer
-- Reusable Components
-
-## State Management
-
-This application uses Provider as Global State Management.
-
-TransactionProvider manages:
-- Transaction data
-- Total expense calculation
-- Category summary
-- Biggest expense category
-
-Transaction changes are automatically updated on Dashboard.
-
-## Project Structure
-
-lib/
-├── screens/
-├── components/
-├── widgets/
-├── providers/
-├── models/
-└── services/
-
-## Screenshots
-
-### Landing Screen
-
-![Landing](assets/screenshots/landing.png)
-
-### Dashboard Screen
-
-![Dashboard Overview](assets/screenshots/dashboard1.png)
-![Dashboard Goal](assets/screenshots/dashboard2.png)
-![Dashboard Insight](assets/screenshots/dashboard3.png)
-
-### Transaction Screen
-
-![Transaction](assets/screenshots/transaction.png)

@@ -124,44 +124,49 @@ class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
   }
 
   Future<void> loadFromApi() async {
-    final apiTransactions = await ApiService.getTransactions();
+    try {
+      final apiTransactions = await ApiService.getTransactions();
 
-    final items = apiTransactions.map((item) {
-      final description = (item['description'] ?? item['name'] ?? 'Transaksi')
-          .toString();
-      final amount = _parseMoney(item['amount']);
-      final type = (item['type'] ?? 'expense').toString();
-      final category = (item['category_name'] ?? item['category'] ?? 'Lainnya')
-          .toString();
-      final id = int.tryParse(item['id']?.toString() ?? '');
+      final items = apiTransactions.map((item) {
+        final description = (item['description'] ?? item['name'] ?? 'Transaksi')
+            .toString();
+        final amount = _parseMoney(item['amount']);
+        final type = (item['type'] ?? 'expense').toString();
+        final category =
+            (item['category_name'] ?? item['category'] ?? 'Lainnya').toString();
+        final id = int.tryParse(item['id']?.toString() ?? '');
 
-      return TransactionItem(
-        id: id ?? -1,
-        name: description,
-        amount: amount,
-        category: category,
-        type: type,
+        return TransactionItem(
+          id: id ?? -1,
+          name: description,
+          amount: amount,
+          category: category,
+          type: type,
+        );
+      }).toList();
+
+      final nowUtc = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final validItems = items.where((item) => item.id >= 0).toList();
+
+      await database.saveTransactions(
+        validItems.map((item) {
+          return database
+              .transactionToCompanion(
+                id: item.id,
+                name: item.name,
+                amount: item.amount,
+                category: item.category,
+                type: item.type,
+              )
+              .copyWith(lastFetched: Value(nowUtc));
+        }).toList(),
       );
-    }).toList();
 
-    final nowUtc = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final validItems = items.where((item) => item.id >= 0).toList();
-
-    await database.saveTransactions(
-      validItems.map((item) {
-        return database
-            .transactionToCompanion(
-              id: item.id,
-              name: item.name,
-              amount: item.amount,
-              category: item.category,
-              type: item.type,
-            )
-            .copyWith(lastFetched: Value(nowUtc));
-      }).toList(),
-    );
-
-    state = items;
+      // State diperbarui oleh watchLocalTransactions().
+    } catch (e) {
+      // Jika API gagal, tampilkan transaksi yang tersimpan secara lokal.
+      await loadFromLocal();
+    }
   }
 
   Future<void> addTransaction({

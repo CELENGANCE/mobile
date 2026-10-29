@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'secure_storage_service.dart';
 
 class ApiService {
@@ -116,7 +117,8 @@ class ApiService {
 
     final fallback = type == 'income' ? 'Salary' : 'Bills';
     for (final category in categories) {
-      if ((category['name'] as String? ?? '').toLowerCase() == fallback.toLowerCase()) {
+      if ((category['name'] as String? ?? '').toLowerCase() ==
+          fallback.toLowerCase()) {
         return int.parse(category['id'].toString());
       }
     }
@@ -228,11 +230,7 @@ class ApiService {
     required int goalId,
     required int amount,
   }) async {
-    await _request(
-      'POST',
-      '/goals/$goalId/deposit',
-      body: {'amount': amount},
-    );
+    await _request('POST', '/goals/$goalId/deposit', body: {'amount': amount});
   }
 
   static Future<void> updateGoal({
@@ -244,11 +242,7 @@ class ApiService {
     await _request(
       'PUT',
       '/goals/$id',
-      body: {
-        'name': name,
-        'target_amount': targetAmount,
-        'deadline': deadline,
-      },
+      body: {'name': name, 'target_amount': targetAmount, 'deadline': deadline},
     );
   }
 

@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
 
-const _forest = Color(0xFF123B27);
-const _sage = Color(0xFF87B79A);
-const _ink = Color(0xFF26372D);
-const _muted = Color(0xFF7E8B82);
+const _forest = Color(0xFF0B2B16);
+const _sage = Color(0xFF73D785);
+const _ink = Color(0xFF0B2B16);
+const _muted = Color(0xFF667085);
 const _line = Color(0xFFE4EAE5);
+const _pink = Color(0xFFFF788D);
 
 String _rupiah(int amount) => amount.toString().replaceAllMapped(
   RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
