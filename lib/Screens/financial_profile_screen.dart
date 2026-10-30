@@ -25,14 +25,18 @@ class FinancialProfileScreen extends StatefulWidget {
 }
 
 class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
-  final TextEditingController incomeController =
-      TextEditingController(text: '12500000');
-  final TextEditingController dailyController =
-      TextEditingController(text: '250000');
-  final TextEditingController biggestController =
-      TextEditingController(text: 'Food & Dining');
-  final TextEditingController habitController =
-      TextEditingController(text: 'Regular dining out');
+  final TextEditingController incomeController = TextEditingController(
+    text: '12500000',
+  );
+  final TextEditingController dailyController = TextEditingController(
+    text: '250000',
+  );
+  final TextEditingController biggestController = TextEditingController(
+    text: 'Food & Dining',
+  );
+  final TextEditingController habitController = TextEditingController(
+    text: 'Regular dining out',
+  );
 
   bool _loading = false;
 
@@ -40,11 +44,13 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
     setState(() => _loading = true);
 
     try {
-      final income = double.tryParse(
+      final income =
+          double.tryParse(
             incomeController.text.replaceAll('.', '').replaceAll(',', ''),
           ) ??
           12500000;
-      final daily = double.tryParse(
+      final daily =
+          double.tryParse(
             dailyController.text.replaceAll('.', '').replaceAll(',', ''),
           ) ??
           250000;
@@ -249,7 +255,7 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                             const SizedBox(height: 12),
 
                             const Text(
-                              'Here's what our AI discovered about your financial situation based on your goal and information',
+                              'Here\'s what our AI discovered about your financial situation based on your goal and information',
                               style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,
@@ -313,8 +319,9 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF73D785)
                                               .withValues(alpha: 0.3),
-                                          borderRadius:
-                                              BorderRadius.circular(100),
+                                          borderRadius: BorderRadius.circular(
+                                            100,
+                                          ),
                                         ),
                                         child: const Text(
                                           'Excellent',
@@ -424,8 +431,7 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                                         width: 1.5,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(15),
+                                        borderRadius: BorderRadius.circular(15),
                                       ),
                                       padding: EdgeInsets.zero,
                                     ),
@@ -447,15 +453,17 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                                   child: SizedBox(
                                     height: 50,
                                     child: ElevatedButton(
-                                      onPressed:
-                                          _loading ? null : submitProfile,
+                                      onPressed: _loading
+                                          ? null
+                                          : submitProfile,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: forest,
                                         foregroundColor: Colors.white,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(15),
+                                          borderRadius: BorderRadius.circular(
+                                            15,
+                                          ),
                                         ),
                                       ),
                                       child: _loading
@@ -601,8 +609,11 @@ class _HealthRow extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.check_circle_rounded,
-            color: Color(0xFF3F7D4A), size: 18),
+        const Icon(
+          Icons.check_circle_rounded,
+          color: Color(0xFF3F7D4A),
+          size: 18,
+        ),
       ],
     );
   }

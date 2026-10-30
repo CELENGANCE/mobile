@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'providers/transaction_provider.dart';
 
 void main() {
@@ -72,8 +72,7 @@ class CelenganceApp extends StatelessWidget {
           ),
         ),
 
-        // Untuk sementara masuk melalui LoginScreen.
-        home: const LoginScreen(),
+        home: const SplashScreen(),
       ),
     );
   }
