@@ -1,25 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/drift.dart';
 
+import 'dart:async';
+
+import '../database/app_database.dart';
 import '../services/api_service.dart';
 
-int _parseMoney(dynamic value) => num.tryParse(value?.toString() ?? '')?.round() ?? 0;
+int _parseMoney(dynamic value) =>
+    num.tryParse(value?.toString() ?? '')?.round() ?? 0;
 
 class AuthState {
   final String? token;
   final String? name;
   final bool onboardingCompleted;
 
-  const AuthState({
-    this.token,
-    this.name,
-    this.onboardingCompleted = false,
-  });
+  const AuthState({this.token, this.name, this.onboardingCompleted = false});
 
-  AuthState copyWith({
-    String? token,
-    String? name,
-    bool? onboardingCompleted,
-  }) {
+  AuthState copyWith({String? token, String? name, bool? onboardingCompleted}) {
     return AuthState(
       token: token ?? this.token,
       name: name ?? this.name,
@@ -47,6 +44,16 @@ class AppStateNotifier extends StateNotifier<AuthState> {
     state = const AuthState();
   }
 }
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+
+  ref.onDispose(() {
+    database.close();
+  });
+
+  return database;
+});
 
 final authProvider = StateNotifierProvider<AppStateNotifier, AuthState>((ref) {
   return AppStateNotifier();
@@ -76,24 +83,90 @@ class TransactionItem {
 }
 
 class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
-  TransactionsNotifier() : super(const []);
+  final AppDatabase database;
+  StreamSubscription<List<Transaction>>? _transactionSubscription;
 
-  Future<void> loadFromApi() async {
-    final transactions = await ApiService.getTransactions();
-    state = transactions.map((item) {
-      final description = (item['description'] ?? item['name'] ?? 'Transaksi').toString();
-      final amount = _parseMoney(item['amount']);
-      final type = (item['type'] ?? 'expense').toString();
-      final category = (item['category_name'] ?? item['category'] ?? 'Lainnya').toString();
-      final id = int.tryParse(item['id']?.toString() ?? '-1') ?? -1;
+  TransactionsNotifier(this.database) : super(const []) {
+    watchLocalTransactions();
+  }
+  Future<void> loadFromLocal() async {
+    final localTransactions = await database
+        .select(database.transactions)
+        .get();
+
+    state = localTransactions.map((item) {
       return TransactionItem(
-        id: id,
-        name: description,
-        amount: amount,
-        category: category,
-        type: type,
+        id: item.id,
+        name: item.name,
+        amount: item.amount,
+        category: item.category,
+        type: item.type,
       );
     }).toList();
+  }
+
+  void watchLocalTransactions() {
+    _transactionSubscription?.cancel();
+
+    _transactionSubscription = database.watchAllTransactions().listen((
+      localTransactions,
+    ) {
+      state = localTransactions.map((item) {
+        return TransactionItem(
+          id: item.id,
+          name: item.name,
+          amount: item.amount,
+          category: item.category,
+          type: item.type,
+        );
+      }).toList();
+    });
+  }
+
+  Future<void> loadFromApi() async {
+    try {
+      final apiTransactions = await ApiService.getTransactions();
+
+      final items = apiTransactions.map((item) {
+        final description = (item['description'] ?? item['name'] ?? 'Transaksi')
+            .toString();
+        final amount = _parseMoney(item['amount']);
+        final type = (item['type'] ?? 'expense').toString();
+        final category =
+            (item['category_name'] ?? item['category'] ?? 'Lainnya').toString();
+        final id = int.tryParse(item['id']?.toString() ?? '');
+
+        return TransactionItem(
+          id: id ?? -1,
+          name: description,
+          amount: amount,
+          category: category,
+          type: type,
+        );
+      }).toList();
+
+      final nowUtc = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final validItems = items.where((item) => item.id >= 0).toList();
+
+      await database.saveTransactions(
+        validItems.map((item) {
+          return database
+              .transactionToCompanion(
+                id: item.id,
+                name: item.name,
+                amount: item.amount,
+                category: item.category,
+                type: item.type,
+              )
+              .copyWith(lastFetched: Value(nowUtc));
+        }).toList(),
+      );
+
+      // State diperbarui oleh watchLocalTransactions().
+    } catch (e) {
+      // Jika API gagal, tampilkan transaksi yang tersimpan secara lokal.
+      await loadFromLocal();
+    }
   }
 
   Future<void> addTransaction({
@@ -153,12 +226,18 @@ class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
   int getNetBalance() {
     return getTotalIncome() - getTotalExpense();
   }
+
+  @override
+  void dispose() {
+    _transactionSubscription?.cancel();
+    super.dispose();
+  }
 }
 
 final transactionsProvider =
-    StateNotifierProvider<TransactionsNotifier, List<TransactionItem>>((ref) {
-  return TransactionsNotifier();
-});
+    StateNotifierProvider<TransactionsNotifier, List<TransactionItem>>(
+      (ref) => TransactionsNotifier(ref.watch(appDatabaseProvider)),
+    );
 
 class GoalItem {
   final int id;
@@ -186,7 +265,8 @@ class GoalsNotifier extends StateNotifier<List<GoalItem>> {
       final name = (goal['name'] ?? 'Tujuan').toString();
       final targetAmount = _parseMoney(goal['target_amount']);
       final currentAmount = _parseMoney(goal['current_amount']);
-      final deadline = (goal['deadline'] ?? DateTime.now().toIso8601String()).toString();
+      final deadline = (goal['deadline'] ?? DateTime.now().toIso8601String())
+          .toString();
       return GoalItem(
         id: id,
         name: name,
@@ -230,10 +310,7 @@ class GoalsNotifier extends StateNotifier<List<GoalItem>> {
     await loadFromApi();
   }
 
-  void addContribution({
-    required String name,
-    required int amount,
-  }) {
+  void addContribution({required String name, required int amount}) {
     state = [
       for (final goal in state)
         if (goal.name == name)
@@ -250,6 +327,8 @@ class GoalsNotifier extends StateNotifier<List<GoalItem>> {
   }
 }
 
-final goalsProvider = StateNotifierProvider<GoalsNotifier, List<GoalItem>>((ref) {
+final goalsProvider = StateNotifierProvider<GoalsNotifier, List<GoalItem>>((
+  ref,
+) {
   return GoalsNotifier();
 });

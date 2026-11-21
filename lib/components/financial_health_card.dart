@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/transaction_screen.dart';
+import '../Screens/transaction_screen.dart';
 
 class FinancialHealthCard extends StatelessWidget {
   final int score;
@@ -37,7 +37,7 @@ class FinancialHealthCard extends StatelessWidget {
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
+            color: Colors.black.withValues(alpha: 0.15),
 
             blurRadius: 25,
 
@@ -61,7 +61,7 @@ class FinancialHealthCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
 
-                color: const Color(0xffffd6e8).withOpacity(0.25),
+                color: const Color(0xffffd6e8).withValues(alpha: 0.25),
               ),
             ),
           ),
@@ -146,7 +146,7 @@ class FinancialHealthCard extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
 
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
+                  color: Colors.white.withValues(alpha: 0.12),
 
                   borderRadius: BorderRadius.circular(18),
                 ),

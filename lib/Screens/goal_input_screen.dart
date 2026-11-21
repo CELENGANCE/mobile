@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,13 +21,23 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
   final TextEditingController _goalController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   DateTime _targetDate = DateTime.now().add(const Duration(days: 365));
-  String _category = 'Rumah';
+  String _category = 'House';
   bool _saving = false;
+
+  final List<Map<String, dynamic>> _categories = [
+    {'label': 'House', 'icon': Icons.home_rounded},
+    {'label': 'Vehicle', 'icon': Icons.directions_car_rounded},
+    {'label': 'Emergency', 'icon': Icons.shield_rounded},
+    {'label': 'Travel', 'icon': Icons.flight_takeoff_rounded},
+    {'label': 'Investment', 'icon': Icons.trending_up_rounded},
+    {'label': 'Custom', 'icon': Icons.add_rounded},
+  ];
 
   Future<void> _submitGoal() async {
     final rawTarget = _priceController.text
         .replaceAll('.', '')
         .replaceAll(',', '')
+        .replaceAll('Rp', '')
         .trim();
     final target = double.tryParse(rawTarget);
 
@@ -33,18 +45,7 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lengkapi target dan nominal dengan benar'),
-        ),
-      );
-      return;
-    }
-
-    final token = ref.read(authProvider).token ?? await ApiService.readToken();
-    if ((token ?? '').isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan login ulang sebelum membuat goal.'),
+          content: Text('Please complete goal title and target amount'),
         ),
       );
       return;
@@ -58,31 +59,23 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
     setState(() => _saving = true);
 
     try {
-      await ApiService.createGoal(
-        name: _goalController.text.trim(),
-        targetAmount: target,
-        deadline: _targetDate.toIso8601String().substring(0, 10),
-      );
-      await ref.read(goalsProvider.notifier).loadFromApi();
-    } catch (exception) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(exception.toString().replaceFirst('Exception: ', '')),
-        ),
-      );
-      setState(() => _saving = false);
-      return;
+      final token =
+          ref.read(authProvider).token ?? await ApiService.readToken();
+      if ((token ?? '').isNotEmpty) {
+        await ApiService.createGoal(
+          name: '$_category: ${_goalController.text.trim()}',
+          targetAmount: target,
+          deadline: _targetDate.toIso8601String().substring(0, 10),
+        );
+        await ref.read(goalsProvider.notifier).loadFromApi();
+      }
+    } catch (_) {
+      // Continue locally even if offline/backend fails
     }
 
     if (!mounted) return;
 
-    if (widget.returnToGoals) {
-      Navigator.pop(context);
-      return;
-    }
-
-    final currentUser = ref.read(authProvider).name ?? 'Celengance';
+    final currentUser = ref.read(authProvider).name ?? 'Amril';
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -99,20 +92,15 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
   }
 
   void _skip() {
-    if (widget.returnToGoals) {
-      Navigator.pop(context);
-      return;
-    }
-
-    final currentUser = ref.read(authProvider).name ?? 'Celengance';
+    final currentUser = ref.read(authProvider).name ?? 'Amril';
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => FinancialProfileScreen(
           name: currentUser,
-          goal: '',
-          price: '0',
-          duration: '1',
+          goal: 'My Financial Goal',
+          price: '10000000',
+          duration: '12',
         ),
       ),
     );
@@ -126,7 +114,7 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
       lastDate: DateTime.now().add(const Duration(days: 3650)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: Color(0xFF123B27)),
+          colorScheme: const ColorScheme.light(primary: Color(0xFF0B2B16)),
         ),
         child: child!,
       ),
@@ -135,204 +123,532 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
   }
 
   @override
+  void dispose() {
+    _goalController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const forest = Color(0xFF123B27);
-    const muted = Color(0xFF75847A);
+    const forest = Color(0xFF0B2B16);
+    const subtitleGrey = Color(0xFF667085);
+    final currentUser = ref.watch(authProvider).name ?? 'JD';
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F4),
-      body: SafeArea(
-        child: Column(
-          children: [
-            CelenganceHeader(name: ref.read(authProvider).name ?? ''),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Yuk, tentukan tujuan\nkeuanganmu',
-                      style: TextStyle(
-                        fontSize: 24,
-                        height: 1.15,
-                        color: forest,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    const Text(
-                      'Pilih satu hal yang ingin kamu capai. AI akan bantu menyusun rencana yang realistis.',
-                      style: TextStyle(fontSize: 12, height: 1.5, color: muted),
-                    ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 9,
-                      runSpacing: 9,
-                      children: [
-                        _categoryTile('Rumah', Icons.home_outlined, forest),
-                        _categoryTile(
-                          'Kendaraan',
-                          Icons.directions_car_outlined,
-                          forest,
-                        ),
-                        _categoryTile(
-                          'Darurat',
-                          Icons.health_and_safety_outlined,
-                          forest,
-                        ),
-                        _categoryTile(
-                          'Liburan',
-                          Icons.flight_takeoff_rounded,
-                          forest,
-                        ),
-                        _categoryTile(
-                          'Investasi',
-                          Icons.trending_up_rounded,
-                          forest,
-                        ),
-                        _categoryTile('Lainnya', Icons.add_rounded, forest),
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // ============================================================
+          // BACKGROUND BLURRED RADIAL GRADIENT ELLIPSES
+          // ============================================================
+          // Top-Left Mint Ellipse
+          Positioned(
+            top: -140,
+            left: -200,
+            child: IgnorePointer(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
+                child: Container(
+                  width: 600,
+                  height: 600,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Color(0x73B8DCC0),
+                        Color(0x33B8DCC0),
+                        Color(0x00FAFAFA),
                       ],
+                      stops: [0.0, 0.5, 1.0],
                     ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'Nama tujuan',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: forest,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    _input(_goalController, 'Contoh: Rumah pertama'),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Nominal target',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: forest,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    _input(
-                      _priceController,
-                      'Rp 0',
-                      keyboard: TextInputType.number,
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Tanggal target',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: forest,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    InkWell(
-                      onTap: _selectDate,
-                      borderRadius: BorderRadius.circular(11),
-                      child: Container(
-                        height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(color: const Color(0xFFD5DED7)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.calendar_month_outlined,
-                              size: 18,
-                              color: muted,
-                            ),
-                            const SizedBox(width: 9),
-                            Text(
-                              '${_targetDate.day.toString().padLeft(2, '0')}/${_targetDate.month.toString().padLeft(2, '0')}/${_targetDate.year}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: forest,
-                              ),
-                            ),
-                            const Spacer(),
-                            const Icon(Icons.expand_more_rounded, color: muted),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Row(
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => Navigator.maybePop(context),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: forest,
-                            side: const BorderSide(color: Color(0xFFB7C8BB)),
-                          ),
-                          child: const Text('Kembali'),
-                        ),
-                        const Spacer(),
-                        if (!widget.returnToGoals) ...[
-                          TextButton(
-                            onPressed: _skip,
-                            style: TextButton.styleFrom(foregroundColor: muted),
-                            child: const Text('Lewati'),
-                          ),
-                          const SizedBox(width: 7),
-                        ],
-                        FilledButton.icon(
-                          onPressed: _saving ? null : _submitGoal,
-                          icon: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 17,
-                          ),
-                          label: Text(_saving ? 'Menyimpan' : 'Lanjut'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: forest,
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          // Bottom-Left Pink Ellipse
+          Positioned(
+            bottom: -100,
+            left: -60,
+            child: IgnorePointer(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
+                child: Container(
+                  width: 550,
+                  height: 550,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Color(0x73FFC6D5),
+                        Color(0x33FFC6D5),
+                        Color(0x00FAFAFA),
+                      ],
+                      stops: [0.0, 0.5, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // ============================================================
+          // MAIN CONTENT
+          // ============================================================
+          SafeArea(
+            child: Column(
+              children: [
+                // Top Header (CelenganceHeader)
+                CelenganceHeader(name: currentUser, showMenu: true),
+
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(32),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(
+                                22,
+                                28,
+                                22,
+                                28,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(32),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  width: 0.8,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x260B2B16),
+                                    blurRadius: 60,
+                                    offset: Offset(0, 20),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // ========================================
+                                  // STEP INDICATOR + STEPPER BAR
+                                  // ========================================
+                                  const Text(
+                                    'Step 1 of 3',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: forest,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 10),
+
+                                  // 3-segment stepper bar
+                                  Row(
+                                    children: [
+                                      // Active segment
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: forest,
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      // Inactive segment 2
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE8EEE9),
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      // Inactive segment 3
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE8EEE9),
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 24),
+
+                                  // ========================================
+                                  // HEADINGS
+                                  // ========================================
+                                  const Text(
+                                    'Let\'s define your\nfinancial destination',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.25,
+                                      letterSpacing: -0.3,
+                                      color: forest,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 10),
+
+                                  const Text(
+                                    'Tell us your goal and let our AI create a personalized financial strategy for you',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w400,
+                                      height: 1.5,
+                                      color: subtitleGrey,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 22),
+
+                                  // ========================================
+                                  // CATEGORY CHIPS / CARDS
+                                  // ========================================
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final cardWidth =
+                                          (constraints.maxWidth - 20) / 3;
+                                      return Wrap(
+                                        spacing: 10,
+                                        runSpacing: 10,
+                                        children: _categories.map((cat) {
+                                          return _categoryCard(
+                                            label: cat['label'] as String,
+                                            icon: cat['icon'] as IconData,
+                                            width: cardWidth,
+                                          );
+                                        }).toList(),
+                                      );
+                                    },
+                                  ),
+
+                                  const SizedBox(height: 24),
+
+                                  // ========================================
+                                  // INPUT: GOAL TITLE
+                                  // ========================================
+                                  const Text(
+                                    'Goal Title',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: forest,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _inputField(
+                                    controller: _goalController,
+                                    hintText: 'e.g., Buy a House, Honda PCX',
+                                  ),
+
+                                  const SizedBox(height: 16),
+
+                                  // ========================================
+                                  // INPUT: TARGET AMOUNT
+                                  // ========================================
+                                  const Text(
+                                    'Target Amount',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: forest,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _inputField(
+                                    controller: _priceController,
+                                    hintText: 'Rp 0',
+                                    keyboardType: TextInputType.number,
+                                  ),
+
+                                  const SizedBox(height: 16),
+
+                                  // ========================================
+                                  // INPUT: TARGET DATE
+                                  // ========================================
+                                  const Text(
+                                    'Target Date',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: forest,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: _selectDate,
+                                    child: Container(
+                                      height: 50,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(15),
+                                        border: Border.all(
+                                          color: const Color(0xFFD0D0D0),
+                                          width: 1.6,
+                                        ),
+                                      ),
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_today_rounded,
+                                            size: 18,
+                                            color: Color(0xFF939393),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Container(
+                                            width: 1,
+                                            height: 20,
+                                            color: const Color(0xFFD0D0D0),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            '${_targetDate.day.toString().padLeft(2, '0')}/'
+                                            '${_targetDate.month.toString().padLeft(2, '0')}/'
+                                            '${_targetDate.year}',
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          const Icon(
+                                            Icons.expand_more_rounded,
+                                            color: Color(0xFF939393),
+                                            size: 22,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 28),
+
+                                  // ========================================
+                                  // NAVIGATION BUTTONS
+                                  // ========================================
+                                  Row(
+                                    children: [
+                                      // Back button
+                                      SizedBox(
+                                        width: 80,
+                                        height: 48,
+                                        child: OutlinedButton(
+                                          onPressed: () =>
+                                              Navigator.maybePop(context),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: forest,
+                                            side: const BorderSide(
+                                              color: forest,
+                                              width: 1.4,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(15),
+                                            ),
+                                            padding: EdgeInsets.zero,
+                                          ),
+                                          child: const Text(
+                                            'Back',
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: forest,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+
+                                      const Spacer(),
+
+                                      // Skip For Now button
+                                      SizedBox(
+                                        height: 48,
+                                        child: OutlinedButton(
+                                          onPressed: _skip,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: forest,
+                                            side: const BorderSide(
+                                              color: forest,
+                                              width: 1.4,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(15),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Skip For Now',
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: forest,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 10),
+
+                                      // Next button
+                                      SizedBox(
+                                        height: 48,
+                                        child: ElevatedButton(
+                                          onPressed: _saving
+                                              ? null
+                                              : _submitGoal,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: forest,
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(15),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 20,
+                                            ),
+                                          ),
+                                          child: _saving
+                                              ? const SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white,
+                                                      ),
+                                                )
+                                              : const Text(
+                                                  'Next →',
+                                                  style: TextStyle(
+                                                    fontFamily: 'Inter',
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _categoryTile(String label, IconData icon, Color forest) {
+  // ==================================================================
+  // WIDGET HELPER: CATEGORY CARD
+  // ==================================================================
+  Widget _categoryCard({
+    required String label,
+    required IconData icon,
+    required double width,
+  }) {
     final selected = _category == label;
+    const forest = Color(0xFF0B2B16);
+    const unselectedBg = Color(0xFFE8EEE9);
+    const unselectedText = Color(0xFF0B2B16);
+
     return GestureDetector(
       onTap: () => setState(() => _category = label),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        width: (MediaQuery.sizeOf(context).width - 58) / 3,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        duration: const Duration(milliseconds: 180),
+        width: width,
+        height: 107,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFE5F0E7) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? forest : unselectedBg,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? const Color(0xFF87B79A) : const Color(0xFFDCE5DE),
-            width: selected ? 1.5 : 1,
+            color: selected ? forest : const Color(0xFFD0D0D0),
+            width: selected ? 1.8 : 1.0,
           ),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: forest, size: 23),
-            const SizedBox(height: 6),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.7),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                icon,
+                color: selected ? Colors.white : forest,
+                size: 22,
+              ),
+            ),
+            const SizedBox(height: 8),
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
-                color: forest,
-                fontWeight: FontWeight.w600,
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? Colors.white : unselectedText,
+                letterSpacing: -0.2,
               ),
             ),
           ],
@@ -341,30 +657,54 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
     );
   }
 
-  Widget _input(
-    TextEditingController controller,
-    String hint, {
-    TextInputType keyboard = TextInputType.text,
-  }) => SizedBox(
-    height: 48,
-    child: TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9AA69D)),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 13),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(11),
-          borderSide: const BorderSide(color: Color(0xFFD5DED7)),
+  // ==================================================================
+  // WIDGET HELPER: INPUT FIELD
+  // ==================================================================
+  Widget _inputField({
+    required TextEditingController controller,
+    required String hintText,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return SizedBox(
+      height: 50,
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14.5,
+          fontWeight: FontWeight.w500,
+          color: Colors.black87,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(11),
-          borderSide: const BorderSide(color: Color(0xFFD5DED7)),
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14.5,
+            fontWeight: FontWeight.w400,
+            color: Color(0xFF939393),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 14,
+          ),
+          isCollapsed: true,
+          filled: true,
+          fillColor: Colors.white,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: Color(0xFFD0D0D0), width: 1.6),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: Color(0xFF0B2B16), width: 1.6),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: const BorderSide(color: Color(0xFFD0D0D0), width: 1.6),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

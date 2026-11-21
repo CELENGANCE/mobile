@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../widgets/celengance_header.dart';
 import 'financial_profile_screen.dart';
 
 class AIAnalysisScreen extends StatefulWidget {
@@ -67,151 +66,153 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-
-            radius: 1.2,
-
-            colors: [Color(0xffffe3ef), Colors.white],
-          ),
-        ),
-
-        child: SafeArea(
-          child: Stack(
-            children: [
-              CelenganceHeader(
-                name: widget.name,
-                backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          // Pink radial blur ellipse — top-right (matching login screen style)
+          Positioned(
+            top: -100,
+            right: -100,
+            child: Container(
+              width: 360,
+              height: 360,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFFFC6D5).withValues(alpha: 0.45),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 64),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 120,
+            ),
+          ),
 
-                        height: 120,
+          // Main content
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
 
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
 
-                          color: const Color(0xffE4F1E6),
+                children: [
+                  // Center circle — pink light bg with pink icon
+                  Container(
+                    width: 120,
 
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.green.withOpacity(.15),
+                    height: 120,
 
-                              blurRadius: 30,
-                            ),
-                          ],
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+
+                      color: const Color(0xFFFFEEF2),
+
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF788D).withValues(alpha: 0.15),
+
+                          blurRadius: 30,
                         ),
+                      ],
+                    ),
 
-                        child: const Icon(
-                          Icons.auto_awesome,
+                    child: const Icon(
+                      Icons.auto_awesome,
 
-                          size: 60,
+                      size: 60,
 
-                          color: Color(0xff063B1E),
-                        ),
-                      ),
-
-                      const SizedBox(height: 35),
-
-                      const Text(
-                        "AI is analyzing\n"
-                        "your financial profile",
-
-                        textAlign: TextAlign.center,
-
-                        style: TextStyle(
-                          fontSize: 30,
-
-                          height: 1.15,
-
-                          fontWeight: FontWeight.bold,
-
-                          color: Color(0xff063B1E),
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      const Text(
-                        "Creating personalized insights\n"
-                        "based on your financial goal",
-
-                        textAlign: TextAlign.center,
-
-                        style: TextStyle(color: Colors.grey, height: 1.5),
-                      ),
-
-                      const SizedBox(height: 35),
-
-                      Container(
-                        padding: const EdgeInsets.all(20),
-
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-
-                          borderRadius: BorderRadius.circular(24),
-
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(.05),
-
-                              blurRadius: 20,
-                            ),
-                          ],
-                        ),
-
-                        child: Column(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-
-                              child: LinearProgressIndicator(
-                                value: progress,
-
-                                minHeight: 10,
-
-                                color: const Color(0xff063B1E),
-
-                                backgroundColor: const Color(0xffE8EFEA),
-                              ),
-                            ),
-
-                            const SizedBox(height: 25),
-
-                            AnalysisItem(
-                              text: "Income pattern",
-                              done: progress > .2,
-                            ),
-
-                            AnalysisItem(
-                              text: "Spending habit",
-                              done: progress > .5,
-                            ),
-
-                            AnalysisItem(
-                              text: "Goal feasibility",
-
-                              done: progress > .8,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      color: Color(0xFFFF788D),
+                    ),
                   ),
-                ),
+
+                  const SizedBox(height: 35),
+
+                  const Text(
+                    'AI is analyzing\n'
+                    'your financial profile',
+
+                    textAlign: TextAlign.center,
+
+                    style: TextStyle(
+                      fontSize: 30,
+
+                      height: 1.15,
+
+                      fontWeight: FontWeight.w800,
+
+                      fontFamily: 'Inter',
+
+                      color: Color(0xFF0B2B16),
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  const Text(
+                    'Creating personalized insights\n'
+                    'based on your financial goal',
+
+                    textAlign: TextAlign.center,
+
+                    style: TextStyle(
+                      color: Color(0xFF667085),
+                      fontFamily: 'Inter',
+                      height: 1.5,
+                    ),
+                  ),
+
+                  const SizedBox(height: 35),
+
+                  Container(
+                    padding: const EdgeInsets.all(20),
+
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+
+                      borderRadius: BorderRadius.circular(24),
+
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+
+                          blurRadius: 24,
+
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+
+                    child: Column(
+                      children: [
+                        // Progress bar
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+
+                          child: LinearProgressIndicator(
+                            value: progress,
+
+                            minHeight: 10,
+
+                            color: const Color(0xFF0B2B16),
+
+                            backgroundColor: const Color(0xFFE8F2E9),
+                          ),
+                        ),
+
+                        const SizedBox(height: 25),
+
+                        AnalysisItem(text: 'Income pattern', done: progress > .2),
+
+                        AnalysisItem(text: 'Spending habit', done: progress > .5),
+
+                        AnalysisItem(
+                          text: 'Goal feasibility',
+
+                          done: progress > .8,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -231,7 +232,7 @@ class AnalysisItem extends StatelessWidget {
       padding: const EdgeInsets.all(14),
 
       decoration: BoxDecoration(
-        color: const Color(0xffF7FAF7),
+        color: const Color(0xFFF7F9F7),
 
         borderRadius: BorderRadius.circular(14),
       ),
@@ -241,12 +242,19 @@ class AnalysisItem extends StatelessWidget {
           Icon(
             done ? Icons.check_circle : Icons.circle_outlined,
 
-            color: done ? Colors.green : Colors.grey,
+            color: done ? const Color(0xFF28B446) : const Color(0xFFD0D5DD),
           ),
 
           const SizedBox(width: 12),
 
-          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(
+            text,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Inter',
+              color: Color(0xFF0B2B16),
+            ),
+          ),
         ],
       ),
     );

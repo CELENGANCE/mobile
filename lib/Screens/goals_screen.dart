@@ -5,13 +5,14 @@ import 'package:flutter/services.dart';
 
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import '../widgets/celengance_header.dart';
 import 'goal_input_screen.dart';
 
-const _forest = Color(0xFF123B27);
-const _sage = Color(0xFF87B79A);
-const _ink = Color(0xFF26372D);
-const _muted = Color(0xFF7E8B82);
+const _forest = Color(0xFF0B2B16);
+const _sage = Color(0xFF73D785);
+const _ink = Color(0xFF0B2B16);
+const _muted = Color(0xFF667085);
 const _line = Color(0xFFE4EAE5);
 
 String _rupiah(int amount) => amount.toString().replaceAllMapped(
@@ -152,8 +153,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         .firstWhere((item) => item.id == goalId);
     final currentAllocation = _goalAllocationAmounts[goalId] ?? 0;
     final savedAllocation = _savedGoalAllocationAmounts[goalId] ?? 0;
-    final otherAllocations =
-        _totalGoalAllocation - currentAllocation;
+    final otherAllocations = _totalGoalAllocation - currentAllocation;
     final maxAmount = [
       (goal.targetAmount - goal.currentAmount + savedAllocation)
           .clamp(0, 0x7fffffff)
@@ -210,7 +210,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                     if (parsed != null && parsed > maxSavingsAllocation) {
                       inputError = 'Nominal melebihi savings allocation.';
                     } else if (parsed != null && parsed > maxGoalAmount) {
-                    inputError = 'Nominal melebihi batas goal.';
+                      inputError = 'Nominal melebihi batas goal.';
                     } else {
                       inputError = null;
                     }
@@ -315,6 +315,22 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Alokasi savings berhasil disimpan.')),
       );
+      for (final goal in updatedGoals) {
+        final target =
+            int.tryParse(goal['target_amount']?.toString() ?? '') ?? 0;
+        final current =
+            int.tryParse(goal['current_amount']?.toString() ?? '') ?? 0;
+        final name = goal['name']?.toString() ?? 'Target Tabungan';
+        if (target > 0 && current >= target) {
+          await NotificationService.instance.add(
+            title: 'Target tercapai',
+            body:
+                'Selamat! Target tabungan $name sebesar Rp${_rupiah(target)} telah tercapai.',
+            category: 'Target Tabungan',
+            action: 'savings_goals',
+          );
+        }
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -662,10 +678,11 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                   const SizedBox(height: 28),
                   _SavingsAllocationPanel(
                     allocation: _monthlySavingsAllocation,
-                    remaining: ((_monthlySavingsAllocation ?? 0) -
-                            _totalGoalAllocation)
-                        .clamp(0, 0x7fffffff)
-                        .toInt(),
+                    remaining:
+                        ((_monthlySavingsAllocation ?? 0) -
+                                _totalGoalAllocation)
+                            .clamp(0, 0x7fffffff)
+                            .toInt(),
                     assigned: _totalGoalAllocation,
                     error: _allocationError,
                   ),
@@ -769,8 +786,8 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               [
                                 (goal.targetAmount -
                                         goal.currentAmount +
-                                               (_savedGoalAllocationAmounts[goal.id] ??
-                                                   0))
+                                        (_savedGoalAllocationAmounts[goal.id] ??
+                                            0))
                                     .clamp(0, 0x7fffffff)
                                     .toInt(),
                                 ((_monthlySavingsAllocation ?? 0) -
@@ -799,7 +816,8 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               maxGoalAmount:
                                   (goal.targetAmount -
                                           goal.currentAmount +
-                                          (_savedGoalAllocationAmounts[goal.id] ??
+                                          (_savedGoalAllocationAmounts[goal
+                                                  .id] ??
                                               0))
                                       .clamp(0, 0x7fffffff)
                                       .toInt(),
@@ -918,8 +936,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                           goals.any(
                                 (goal) =>
                                     (_goalAllocationAmounts[goal.id] ?? 0) !=
-                                    (_savedGoalAllocationAmounts[goal.id] ??
-                                        0),
+                                    (_savedGoalAllocationAmounts[goal.id] ?? 0),
                               ) &&
                               !_isSavingAllocation
                           ? _saveGoalAllocations
@@ -1042,7 +1059,7 @@ class GoalProgressScreen extends StatelessWidget {
               border: Border.all(color: _line),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.035),
+                  color: Colors.black.withValues(alpha: 0.035),
                   blurRadius: 12,
                   offset: const Offset(0, 5),
                 ),
@@ -1614,7 +1631,7 @@ class _BalancePanel extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(

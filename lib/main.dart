@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'screens/login_screen.dart';
+import 'Screens/splash_screen.dart';
 import 'providers/transaction_provider.dart';
+import 'services/notification_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  NotificationService.instance.initialize();
   runApp(const ProviderScope(child: CelenganceApp()));
 }
 
@@ -72,8 +75,7 @@ class CelenganceApp extends StatelessWidget {
           ),
         ),
 
-        // Untuk sementara masuk melalui LoginScreen.
-        home: const LoginScreen(),
+        home: const SplashScreen(),
       ),
     );
   }

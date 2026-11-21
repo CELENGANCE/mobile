@@ -25,7 +25,7 @@ class InsightCard extends StatelessWidget {
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
 
             blurRadius: 18,
 
@@ -52,7 +52,7 @@ class InsightCard extends StatelessWidget {
 
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.12),
+                      color: Colors.black.withValues(alpha: 0.12),
 
                       blurRadius: 10,
                     ),

@@ -1,15 +1,13 @@
-import 'dart:convert';
-
-import 'package:intl/intl.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../providers/app_providers.dart';
-import 'transaction_screen.dart';
-import 'goals_screen.dart';
 import '../services/api_service.dart';
 import '../widgets/celengance_header.dart';
+import 'goals_screen.dart';
+import 'transaction_screen.dart';
 
 String formatRupiah(String value) {
   final number = int.tryParse(value) ?? 0;
@@ -47,6 +45,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int selectedIndex = 0;
+
   bool _isAiLoading = false;
   String? _aiSummary;
   String? _aiGoalAnalysis;
@@ -54,6 +53,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   List<String> _aiRecommendations = [];
   Map<String, dynamic>? _aiAllocation;
   Map<String, int>? _transactionSummary;
+  Map<String, dynamic>? _financialProfile;
+  bool _isFinancialProfileLoading = true;
+  String? _financialProfileError;
 
   String get name => widget.name;
   String get goal => widget.goal;
@@ -67,9 +69,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.initState();
     if (!widget.localDemo) {
       _loadTransactionSummary();
+      _loadFinancialProfile();
       if (widget.autoAnalyzeWithAI) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
       }
+    } else {
+      _isFinancialProfileLoading = false;
+    }
+  }
+
+  Future<void> _loadFinancialProfile() async {
+    setState(() {
+      _isFinancialProfileLoading = true;
+      _financialProfileError = null;
+    });
+
+    try {
+      final profile = await ApiService.getFinancialProfile();
+      if (!mounted) return;
+      setState(() {
+        _financialProfile = profile;
+        _isFinancialProfileLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _financialProfileError = error.toString().replaceFirst(
+          'Exception: ',
+          '',
+        );
+        _isFinancialProfileLoading = false;
+      });
     }
   }
 
@@ -125,48 +155,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
 
       final result = responseData['ai_insights'];
-      if (result == null || result.toString().trim().isEmpty) {
-        throw Exception(
-          responseData['ai_error']?.toString() ??
-              'AI analysis is temporarily unavailable',
-        );
-      }
-
-      dynamic parsedResult = result;
-      if (result is String) {
-        final jsonText = result
-            .trim()
-            .replaceFirst(RegExp(r'^```(?:json)?\s*'), '')
-            .replaceFirst(RegExp(r'\s*```$'), '');
-        try {
-          parsedResult = jsonDecode(jsonText);
-        } on FormatException {
-          parsedResult = result;
-        }
-      }
-
       if (!mounted) return;
-      if (parsedResult is Map) {
-        final aiData = Map<String, dynamic>.from(parsedResult);
-        final recommendations = aiData['recommendations'];
-        setState(() {
-          _aiSummary = aiData['summary']?.toString() ?? result.toString();
-          _aiGoalAnalysis = aiData['goal_analysis']?.toString();
-          _aiRecommendations = recommendations is List
-              ? recommendations.whereType<String>().toList()
-              : [];
-        });
-      } else {
-        setState(() {
-          _aiSummary = result.toString();
-          _aiGoalAnalysis = null;
-          _aiRecommendations = [];
-        });
-      }
-    } catch (error) {
+
+      setState(() {
+        if (result is Map) {
+          _aiSummary = result['summary']?.toString();
+          _aiGoalAnalysis = result['goal_analysis']?.toString();
+          final recs = result['recommendations'];
+          if (recs is List) {
+            _aiRecommendations = recs.map((item) => item.toString()).toList();
+          }
+        } else if (result is String) {
+          _aiSummary = result;
+        }
+      });
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _aiError = error.toString().replaceFirst('Exception: ', '');
+        _aiError = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) setState(() => _isAiLoading = false);
@@ -198,16 +204,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const forest = Color(0xFF0A280F);
+    const forest = Color(0xFF0B2B16);
     const mint = Color(0xFFE8EFEB);
-    ref.listen(transactionsProvider, (previous, next) {
-      if (previous != next) {
-        setState(() => _transactionSummary = null);
-        _loadTransactionSummary();
-      }
-    });
     final authState = ref.watch(authProvider);
-    final displayName = authState.name ?? widget.name;
+    final displayName = authState.name?.isNotEmpty == true
+        ? authState.name!
+        : (widget.name.isNotEmpty ? widget.name : 'Amril');
+
     final transactions = ref.watch(transactionsProvider);
     final goals = ref.watch(goalsProvider);
     final transactionIncome = transactions
@@ -217,6 +220,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         .where((item) => item.type == 'expense')
         .fold<int>(0, (sum, item) => sum + item.amount);
     final incomeValue = _transactionSummary?['income'] ?? transactionIncome;
+    final behaviorIncome = num.tryParse(
+      _financialProfile?['income']?.toString() ?? '',
+    )?.round();
     final expense = _transactionSummary?['expense'] ?? transactionExpense;
     final remaining =
         _transactionSummary?['balance'] ?? (incomeValue - expense);
@@ -297,7 +303,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         children: [
                           _metric(
                             'Monthly Income',
-                            'Rp${formatRupiah(incomeValue.toString())}',
+                            'Rp${formatRupiah((behaviorIncome ?? incomeValue).toString())}',
                             Icons.arrow_downward_rounded,
                             const Color(0xFFDAF4E1),
                             forest,
@@ -358,6 +364,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             name: displayName,
             income: incomeValue,
             expense: expense,
+            financialProfile: _financialProfile,
+            isFinancialProfileLoading: _isFinancialProfileLoading,
+            financialProfileError: _financialProfileError,
+            onRetryFinancialProfile: _loadFinancialProfile,
+            onFinancialProfileUpdated: (profile) {
+              setState(() => _financialProfile = profile);
+            },
           ),
         ],
       ),
@@ -684,22 +697,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.auto_awesome, color: Color(0xFFF75D80), size: 17),
+            const Icon(
+              Icons.auto_awesome_rounded,
+              color: Color(0xFFF75D80),
+              size: 18,
+            ),
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
                 'AI Financial Insight',
                 style: TextStyle(
+                  color: Color(0xFF6E2638),
                   fontSize: 12,
-                  color: Color(0xFF914050),
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
             IconButton(
               tooltip: 'Analisis ulang',
-              onPressed: _isAiLoading ? null : _loadAiAnalysis,
               visualDensity: VisualDensity.compact,
+              onPressed: _isAiLoading ? null : _loadAiAnalysis,
               icon: _isAiLoading
                   ? const SizedBox(
                       width: 16,
@@ -709,88 +726,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   : const Icon(
                       Icons.refresh_rounded,
                       color: Color(0xFF914050),
-                      size: 19,
+                      size: 18,
                     ),
             ),
           ],
         ),
-        if (_isAiLoading && _aiSummary == null) ...[
+        const SizedBox(height: 8),
+        if (_isAiLoading && _aiSummary == null)
           const LinearProgressIndicator(
-            minHeight: 3,
-            color: Color(0xFFF08AA0),
-            backgroundColor: Color(0xFFF9DCE3),
-          ),
-          const SizedBox(height: 9),
-          const Text(
-            'AI sedang menganalisis data keuanganmu...',
-            style: TextStyle(fontSize: 11, color: Color(0xFF914050)),
-          ),
-        ] else if (_aiError != null) ...[
+            minHeight: 2,
+            color: Color(0xFFF75D80),
+            backgroundColor: Color(0xFFFFDCE4),
+          )
+        else if (_aiError != null)
           Text(
-            'Analisis belum tersedia: $_aiError',
+            _aiError!,
             style: const TextStyle(fontSize: 11, color: Color(0xFF914050)),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Periksa koneksi backend dan konfigurasi AI_API_KEY, lalu coba lagi.',
-            style: TextStyle(fontSize: 10, color: Color(0xFF914050)),
-          ),
-        ] else if (_aiSummary != null) ...[
+          )
+        else
           Text(
-            _aiSummary!,
+            _aiSummary ?? 'Analisis AI akan dimuat saat dashboard dibuka.',
             style: const TextStyle(
-              fontSize: 12,
-              height: 1.45,
-              color: Color(0xFF3A3538),
-              fontWeight: FontWeight.w600,
+              fontSize: 11,
+              color: Color(0xFF914050),
+              height: 1.4,
             ),
           ),
-          if (_aiGoalAnalysis != null && _aiGoalAnalysis!.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            Text(
-              _aiGoalAnalysis!,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: Color(0xFF70434C),
-              ),
+        if (_aiGoalAnalysis?.isNotEmpty == true) ...[
+          const SizedBox(height: 8),
+          Text(
+            _aiGoalAnalysis!,
+            style: const TextStyle(
+              fontSize: 10,
+              color: Color(0xFF914050),
+              height: 1.4,
             ),
-          ],
-          if (_aiRecommendations.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            ..._aiRecommendations
-                .take(3)
-                .map(
-                  (recommendation) => Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 14,
-                          color: Color(0xFFB65D71),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            recommendation,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              height: 1.35,
-                              color: Color(0xFF70434C),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-          ],
-        ] else ...[
-          const Text(
-            'Analisis AI akan dimuat saat dashboard dibuka.',
-            style: TextStyle(fontSize: 11, color: Color(0xFF914050)),
           ),
         ],
       ],
@@ -1226,19 +1196,209 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _ProfileScreen extends StatelessWidget {
+// ====================================================================
+// SUB-SCREEN: PROFILE DETAILS (Tab 4)
+// ====================================================================
+class _ProfileScreen extends StatefulWidget {
   final String name;
   final int income;
   final int expense;
+  final Map<String, dynamic>? financialProfile;
+  final bool isFinancialProfileLoading;
+  final String? financialProfileError;
+  final VoidCallback onRetryFinancialProfile;
+  final ValueChanged<Map<String, dynamic>> onFinancialProfileUpdated;
+
   const _ProfileScreen({
     required this.name,
     required this.income,
     required this.expense,
+    required this.financialProfile,
+    required this.isFinancialProfileLoading,
+    required this.financialProfileError,
+    required this.onRetryFinancialProfile,
+    required this.onFinancialProfileUpdated,
   });
 
   @override
+  State<_ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<_ProfileScreen> {
+  Future<void> _editFinancialProfile() async {
+    final profile = widget.financialProfile ?? {};
+    final incomeController = TextEditingController(
+      text: _financialAmountInput(profile['income']),
+    );
+    final dailyExpenseController = TextEditingController(
+      text: _financialAmountInput(profile['daily_expense']),
+    );
+    final biggestExpenseController = TextEditingController(
+      text: profile['biggest_expense']?.toString() ?? '',
+    );
+    final habitController = TextEditingController(
+      text: profile['consumption_habit']?.toString() ?? '',
+    );
+    final formKey = GlobalKey<FormState>();
+    var saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Edit perilaku keuangan'),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _behaviorInput(
+                    controller: incomeController,
+                    label: 'Monthly income (Rp)',
+                    validator: _validateAmount,
+                  ),
+                  const SizedBox(height: 12),
+                  _behaviorInput(
+                    controller: dailyExpenseController,
+                    label: 'Pengeluaran harian (Rp)',
+                    validator: _validateAmount,
+                  ),
+                  const SizedBox(height: 12),
+                  _behaviorInput(
+                    controller: biggestExpenseController,
+                    label: 'Pengeluaran terbesar',
+                    validator: _validateRequiredText,
+                    maxLength: 150,
+                  ),
+                  const SizedBox(height: 12),
+                  _behaviorInput(
+                    controller: habitController,
+                    label: 'Kebiasaan belanja',
+                    validator: _validateRequiredText,
+                    maxLines: 2,
+                    maxLength: 255,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() => saving = true);
+                      final monthlyIncome = int.parse(incomeController.text);
+                      final dailyExpense = int.parse(
+                        dailyExpenseController.text,
+                      );
+
+                      try {
+                        await ApiService.saveOnboarding(
+                          income: monthlyIncome.toDouble(),
+                          dailyExpense: dailyExpense.toDouble(),
+                          biggestExpense: biggestExpenseController.text.trim(),
+                          habit: habitController.text.trim(),
+                        );
+                        if (!mounted || !dialogContext.mounted) return;
+                        widget.onFinancialProfileUpdated({
+                          'income': monthlyIncome,
+                          'daily_expense': dailyExpense,
+                          'biggest_expense': biggestExpenseController.text
+                              .trim(),
+                          'consumption_habit': habitController.text.trim(),
+                        });
+                        Navigator.pop(dialogContext);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Perilaku keuangan berhasil diperbarui',
+                            ),
+                          ),
+                        );
+                      } catch (error) {
+                        if (!mounted || !dialogContext.mounted) return;
+                        setDialogState(() => saving = false);
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              error.toString().replaceFirst('Exception: ', ''),
+                            ),
+                          ),
+                        );
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    incomeController.dispose();
+    dailyExpenseController.dispose();
+    biggestExpenseController.dispose();
+    habitController.dispose();
+  }
+
+  String _financialAmountInput(dynamic amount) {
+    final parsed = num.tryParse(amount?.toString() ?? '');
+    return parsed == null ? '' : parsed.round().toString();
+  }
+
+  String _financialAmountDisplay(dynamic amount) {
+    final parsed = num.tryParse(amount?.toString() ?? '');
+    if (parsed == null) return 'Belum diatur';
+    return 'Rp${formatRupiah(parsed.round().toString())}';
+  }
+
+  String? _validateAmount(String? value) {
+    final amount = int.tryParse(value?.trim() ?? '');
+    if (amount == null) return 'Masukkan jumlah yang valid';
+    if (amount < 0) return 'Jumlah tidak boleh negatif';
+    return null;
+  }
+
+  String? _validateRequiredText(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Bagian ini wajib diisi';
+    return null;
+  }
+
+  Widget _behaviorInput({
+    required TextEditingController controller,
+    required String label,
+    required String? Function(String?) validator,
+    int maxLines = 1,
+    int? maxLength,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: label.contains('(Rp)') ? TextInputType.number : null,
+      inputFormatters: label.contains('(Rp)')
+          ? [FilteringTextInputFormatter.digitsOnly]
+          : null,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      validator: validator,
+      decoration: InputDecoration(labelText: label),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final accountName = name.trim();
+    final accountName = widget.name.trim();
     final displayName = accountName.isEmpty
         ? 'Pengguna Celengance'
         : accountName;
@@ -1250,7 +1410,7 @@ class _ProfileScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFE8EFEB),
 
       appBar: CelenganceHeader(
-        name: name,
+        name: widget.name,
         backgroundColor: const Color(0xFFE8EFEB),
       ),
 
@@ -1370,7 +1530,7 @@ class _ProfileScreen extends StatelessWidget {
 
           _profileValue(
             'Pendapatan bulan ini',
-            'Rp${formatRupiah(income.toString())}',
+            'Rp${formatRupiah(widget.income.toString())}',
             Icons.account_balance_wallet_outlined,
             const Color(0xFFE8F2EC),
             const Color(0xFF3D6B50),
@@ -1380,11 +1540,95 @@ class _ProfileScreen extends StatelessWidget {
 
           _profileValue(
             'Pengeluaran bulan ini',
-            'Rp${formatRupiah(expense.toString())}',
+            'Rp${formatRupiah(widget.expense.toString())}',
             Icons.receipt_long_outlined,
             const Color(0xFFFFEEF2),
             const Color(0xFFF75D80),
           ),
+
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'User behavior',
+                  style: TextStyle(
+                    color: Color(0xFF435249),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _editFinancialProfile,
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Edit'),
+              ),
+            ],
+          ),
+
+          if (widget.isFinancialProfileLoading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (widget.financialProfileError != null)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.financialProfileError!),
+                  TextButton(
+                    onPressed: widget.onRetryFinancialProfile,
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            _profileValue(
+              'Monthly income',
+              _financialAmountDisplay(widget.financialProfile?['income']),
+              Icons.payments_outlined,
+              const Color(0xFFE8F2EC),
+              const Color(0xFF3D6B50),
+            ),
+            const SizedBox(height: 9),
+            _profileValue(
+              'Pengeluaran harian',
+              _financialAmountDisplay(
+                widget.financialProfile?['daily_expense'],
+              ),
+              Icons.today_outlined,
+              const Color(0xFFFFEEF2),
+              const Color(0xFFF75D80),
+            ),
+            const SizedBox(height: 9),
+            _profileValue(
+              'Pengeluaran terbesar',
+              widget.financialProfile?['biggest_expense']?.toString() ??
+                  'Belum diatur',
+              Icons.shopping_bag_outlined,
+              const Color(0xFFE8F2EC),
+              const Color(0xFF3D6B50),
+            ),
+            const SizedBox(height: 9),
+            _profileValue(
+              'Kebiasaan belanja',
+              (widget.financialProfile?['consumption_habit'] ??
+                      'Belum diatur')
+                  .toString(),
+              Icons.psychology_outlined,
+              const Color(0xFFFFEEF2),
+              const Color(0xFFF75D80),
+            ),
+          ],
         ],
       ),
     );
@@ -1703,7 +1947,7 @@ class _AiInsightTab extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.10), width: 1),
+        border: Border.all(color: color.withValues(alpha: 0.10), width: 1),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D073B20),
@@ -1721,7 +1965,7 @@ class _AiInsightTab extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.10),
+                  color: color.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: color, size: 18),
