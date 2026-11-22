@@ -162,7 +162,7 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
             child: Column(
               children: [
                 // Top Header
-                CelenganceHeader(name: widget.name, showMenu: true),
+                CelenganceHeader(name: widget.name),
 
                 Expanded(
                   child: SingleChildScrollView(

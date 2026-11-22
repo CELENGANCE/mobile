@@ -988,7 +988,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     userName: userName,
                     target: target,
                     saved: saved,
-                    duration: 1,
+                    deadline: '',
                   ),
                 ),
               ),
@@ -1621,8 +1621,7 @@ class _ProfileScreenState extends State<_ProfileScreen> {
             const SizedBox(height: 9),
             _profileValue(
               'Kebiasaan belanja',
-              (widget.financialProfile?['consumption_habit'] ??
-                      'Belum diatur')
+              (widget.financialProfile?['consumption_habit'] ?? 'Belum diatur')
                   .toString(),
               Icons.psychology_outlined,
               const Color(0xFFFFEEF2),

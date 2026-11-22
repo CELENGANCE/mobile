@@ -1,11 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
-import '../services/notification_service.dart';
 import '../widgets/celengance_header.dart';
 import 'goal_input_screen.dart';
 
@@ -15,10 +14,14 @@ const _ink = Color(0xFF0B2B16);
 const _muted = Color(0xFF667085);
 const _line = Color(0xFFE4EAE5);
 
-String _rupiah(int amount) => amount.toString().replaceAllMapped(
-  RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-  (match) => '${match[1]}.',
-);
+String _rupiah(int amount) {
+  final isNegative = amount < 0;
+  final formatted = amount.abs().toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (match) => '${match[1]}.',
+  );
+  return isNegative ? '-$formatted' : formatted;
+}
 
 IconData _goalIcon(String title) {
   final value = title.toLowerCase();
@@ -78,7 +81,7 @@ class GoalsScreen extends ConsumerStatefulWidget {
 
 class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   int? _monthlySavingsAllocation;
-  int? _remainingSavingsAmount;
+  double? _savingsPercentage;
   String? _allocationError;
   final Map<int, int> _goalAllocationAmounts = {};
   final Map<int, int> _savedGoalAllocationAmounts = {};
@@ -113,19 +116,16 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               (contribution['amount'] as num).round();
         }
       }
-      final usedAmount = initialAllocations.values.fold<int>(
-        0,
-        (total, amount) => total + amount,
-      );
+
       final allocatedAmount = (savings['amount'] as num).round();
-      final remaining = allocation['remaining_savings_amount'];
+      final rawPercentage = savings['percentage'];
 
       if (!mounted) return;
       setState(() {
         _monthlySavingsAllocation = allocatedAmount;
-        _remainingSavingsAmount = remaining is num
-            ? remaining.round()
-            : (allocatedAmount - usedAmount).clamp(0, allocatedAmount);
+        _savingsPercentage = rawPercentage is num
+            ? rawPercentage.toDouble()
+            : null;
         _goalAllocationAmounts
           ..clear()
           ..addAll(initialAllocations);
@@ -147,7 +147,21 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     (total, amount) => total + amount,
   );
 
-  void _updateGoalAllocation(int goalId, int amount) {
+  /// Menghitung kapasitas maksimal pool savings yang tersedia untuk user.
+  /// Jika AI memberikan persentase dan netCashflow > 0, gunakan proporsi saldo;
+  /// jika tidak, gunakan nominal alokasi bulanan dari AI.
+  int _effectiveSavingsPool(int netCashflow) {
+    final aiAmount = _monthlySavingsAllocation ?? 0;
+    if (_savingsPercentage != null &&
+        _savingsPercentage! > 0 &&
+        netCashflow > 0) {
+      final fromBalance = (netCashflow * (_savingsPercentage! / 100)).round();
+      return fromBalance > 0 ? fromBalance : aiAmount;
+    }
+    return aiAmount;
+  }
+
+  void _updateGoalAllocation(int goalId, int amount, int savingsPool) {
     final goal = ref
         .read(goalsProvider)
         .firstWhere((item) => item.id == goalId);
@@ -158,10 +172,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       (goal.targetAmount - goal.currentAmount + savedAllocation)
           .clamp(0, 0x7fffffff)
           .toInt(),
-      ((_monthlySavingsAllocation ?? 0) - otherAllocations)
-          .clamp(0, 0x7fffffff)
-          .toInt(),
+      (savingsPool - otherAllocations).clamp(0, 0x7fffffff).toInt(),
     ].reduce((left, right) => left < right ? left : right);
+
     setState(() {
       _goalAllocationAmounts[goalId] = amount.clamp(0, maxAmount).toInt();
     });
@@ -173,9 +186,14 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     required int currentAmount,
     required int maxSavingsAllocation,
     required int maxGoalAmount,
+    required int savingsPool,
   }) async {
     final controller = TextEditingController(text: currentAmount.toString());
     String? inputError;
+    final maxAllowed = maxSavingsAllocation < maxGoalAmount
+        ? maxSavingsAllocation
+        : maxGoalAmount;
+
     final amount = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -186,11 +204,11 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sisa alokasi AI setelah goal lain: '
+                'Sisa pool savings setelah goal lain: '
                 'Rp${_rupiah(maxSavingsAllocation)}',
               ),
               const SizedBox(height: 6),
-              Text('Batas alokasi goal: Rp${_rupiah(maxGoalAmount)}'),
+              Text('Sisa target goal ini: Rp${_rupiah(maxGoalAmount)}'),
               const SizedBox(height: 14),
               TextField(
                 controller: controller,
@@ -200,17 +218,16 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 decoration: InputDecoration(
                   labelText: 'Nominal alokasi',
                   prefixText: 'Rp ',
-                  helperText:
-                      'Maksimal Rp${_rupiah(maxSavingsAllocation < maxGoalAmount ? maxSavingsAllocation : maxGoalAmount)}',
+                  helperText: 'Maksimal Rp${_rupiah(maxAllowed)}',
                   errorText: inputError,
                 ),
                 onChanged: (value) {
                   final parsed = int.tryParse(value);
                   setDialogState(() {
                     if (parsed != null && parsed > maxSavingsAllocation) {
-                      inputError = 'Nominal melebihi savings allocation.';
+                      inputError = 'Nominal melebihi sisa pool savings.';
                     } else if (parsed != null && parsed > maxGoalAmount) {
-                      inputError = 'Nominal melebihi batas goal.';
+                      inputError = 'Nominal melebihi sisa target goal.';
                     } else {
                       inputError = null;
                     }
@@ -236,13 +253,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 }
                 if (parsed > maxSavingsAllocation) {
                   setDialogState(
-                    () => inputError = 'Nominal melebihi savings allocation.',
+                    () => inputError = 'Nominal melebihi sisa pool savings.',
                   );
                   return;
                 }
                 if (parsed > maxGoalAmount) {
                   setDialogState(
-                    () => inputError = 'Nominal melebihi batas goal.',
+                    () => inputError = 'Nominal melebihi sisa target goal.',
                   );
                   return;
                 }
@@ -257,11 +274,11 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     controller.dispose();
 
     if (amount != null && mounted) {
-      _updateGoalAllocation(goalId, amount);
+      _updateGoalAllocation(goalId, amount, savingsPool);
     }
   }
 
-  Future<void> _saveGoalAllocations() async {
+  Future<void> _saveGoalAllocations(int savingsPool) async {
     final goals = ref.read(goalsProvider);
     final allocations = goals
         .map(
@@ -282,10 +299,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       0,
       (total, item) => total + item['amount']!,
     );
-    final available = _monthlySavingsAllocation;
-    if (available == null || totalAmount > available) {
+    if (savingsPool <= 0 || totalAmount > savingsPool) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nominal melebihi savings allocation')),
+        const SnackBar(content: Text('Nominal melebihi pool savings')),
       );
       return;
     }
@@ -301,8 +317,6 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           .map((goal) => Map<String, dynamic>.from(goal as Map))
           .toList();
       setState(() {
-        _remainingSavingsAmount = (response['remaining_savings_amount'] as num)
-            .round();
         _goalAllocationAmounts.clear();
         _savedGoalAllocationAmounts.clear();
         for (final goal in updatedGoals) {
@@ -315,22 +329,6 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Alokasi savings berhasil disimpan.')),
       );
-      for (final goal in updatedGoals) {
-        final target =
-            int.tryParse(goal['target_amount']?.toString() ?? '') ?? 0;
-        final current =
-            int.tryParse(goal['current_amount']?.toString() ?? '') ?? 0;
-        final name = goal['name']?.toString() ?? 'Target Tabungan';
-        if (target > 0 && current >= target) {
-          await NotificationService.instance.add(
-            title: 'Target tercapai',
-            body:
-                'Selamat! Target tabungan $name sebesar Rp${_rupiah(target)} telah tercapai.',
-            category: 'Target Tabungan',
-            action: 'savings_goals',
-          );
-        }
-      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -343,132 +341,6 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     }
   }
 
-  Future<void> setGoalSavings({
-    required int goalId,
-    required String goalName,
-    required int targetAmount,
-    required int currentAmount,
-  }) async {
-    final available = _remainingSavingsAmount;
-    if (available == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_allocationError ?? 'Alokasi savings belum tersedia.'),
-        ),
-      );
-      return;
-    }
-    if (available <= 0) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: const Text('Tidak ada savings tersisa untuk bulan ini.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    final controller = TextEditingController();
-    final amount = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Atur tabungan · $goalName'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Savings tersedia bulan ini: Rp${_rupiah(available)}'),
-            const SizedBox(height: 8),
-            Text('Sisa target: Rp${_rupiah(targetAmount - currentAmount)}'),
-            const SizedBox(height: 14),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Nominal yang disimpan',
-                prefixText: 'Rp ',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final parsed = int.tryParse(
-                controller.text.replaceAll('.', '').replaceAll(',', '').trim(),
-              );
-              if (parsed == null || parsed <= 0) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('Masukkan nominal lebih dari Rp0.'),
-                  ),
-                );
-                return;
-              }
-              Navigator.pop(dialogContext, parsed);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-
-    if (amount == null || !mounted) return;
-    if (amount > available) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: const Text('Nominal melebihi savings allocation'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    if (amount > targetAmount - currentAmount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nominal melebihi sisa target goal.')),
-      );
-      return;
-    }
-
-    try {
-      final remaining = await ApiService.depositToGoal(
-        goalId: goalId,
-        amount: amount,
-      );
-      await ref.read(goalsProvider.notifier).loadFromApi();
-      if (!mounted) return;
-      setState(() => _remainingSavingsAmount = remaining);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Tabungan $goalName berhasil diperbarui.')),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
-        ),
-      );
-    }
-  }
-
   Future<void> transferGoalSavings({
     required int sourceGoalId,
     required String sourceGoalName,
@@ -476,7 +348,10 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   }) async {
     final availableGoals = ref
         .read(goalsProvider)
-        .where((goal) => goal.id != sourceGoalId)
+        .where(
+          (goal) =>
+              goal.id != sourceGoalId && goal.currentAmount < goal.targetAmount,
+        )
         .toList();
     if (availableGoals.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -528,6 +403,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   labelText: 'Nominal yang dipindahkan',
                   prefixText: 'Rp ',
@@ -547,12 +423,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             ),
             FilledButton(
               onPressed: () {
-                final amount = int.tryParse(
-                  controller.text
-                      .replaceAll('.', '')
-                      .replaceAll(',', '')
-                      .trim(),
-                );
+                final amount = int.tryParse(controller.text.trim());
                 if (amount == null || amount <= 0) {
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
                     const SnackBar(
@@ -622,13 +493,32 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final name = widget.name;
     final goals = ref.watch(goalsProvider);
     final transactions = ref.watch(transactionsProvider);
+
     final totalIncome = transactions
         .where((item) => item.type == 'income')
         .fold<int>(0, (sum, item) => sum + item.amount);
     final totalExpense = transactions
         .where((item) => item.type == 'expense')
         .fold<int>(0, (sum, item) => sum + item.amount);
-    final saved = (totalIncome - totalExpense).clamp(0, 1000000000);
+
+    final netCashflow = (totalIncome - totalExpense).clamp(0, 1000000000);
+    final totalLockedInGoals = goals.fold<int>(
+      0,
+      (sum, goal) => sum + goal.currentAmount,
+    );
+    // Current Balance adalah saldo bebas setelah dikurangi dana yang sudah masuk ke goals
+    final availableBalance = (netCashflow - totalLockedInGoals).clamp(
+      0,
+      1000000000,
+    );
+
+    final savingsPool = _effectiveSavingsPool(netCashflow);
+    final effectivePercentage =
+        _savingsPercentage ??
+        (netCashflow > 0 && savingsPool > 0
+            ? (savingsPool / netCashflow) * 100
+            : null);
+
     final displayName = name.isEmpty ? 'Amril' : name;
 
     return Scaffold(
@@ -673,16 +563,22 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
 
                   const SizedBox(height: 22),
 
-                  _BalancePanel(amount: saved),
+                  _BalancePanel(
+                    availableBalance: availableBalance,
+                    netCashflow: netCashflow,
+                    lockedInGoals: totalLockedInGoals,
+                  ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 20),
                   _SavingsAllocationPanel(
-                    allocation: _monthlySavingsAllocation,
-                    remaining:
-                        ((_monthlySavingsAllocation ?? 0) -
-                                _totalGoalAllocation)
-                            .clamp(0, 0x7fffffff)
-                            .toInt(),
+                    netCashflow: netCashflow,
+                    savingsPercentage: effectivePercentage,
+                    allocation: _monthlySavingsAllocation != null
+                        ? savingsPool
+                        : null,
+                    remaining: (savingsPool - _totalGoalAllocation)
+                        .clamp(0, 0x7fffffff)
+                        .toInt(),
                     assigned: _totalGoalAllocation,
                     error: _allocationError,
                   ),
@@ -757,6 +653,23 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                             );
                       final target = goal.targetAmount;
                       final amount = goal.currentAmount;
+                      final otherAllocations =
+                          _totalGoalAllocation -
+                          (_goalAllocationAmounts[goal.id] ?? 0);
+                      final maxSavingsForThisGoal =
+                          (savingsPool - otherAllocations)
+                              .clamp(0, 0x7fffffff)
+                              .toInt();
+                      final maxGoalNeed =
+                          (goal.targetAmount -
+                                  goal.currentAmount +
+                                  (_savedGoalAllocationAmounts[goal.id] ?? 0))
+                              .clamp(0, 0x7fffffff)
+                              .toInt();
+                      final maxAllocation = maxSavingsForThisGoal < maxGoalNeed
+                          ? maxSavingsForThisGoal
+                          : maxGoalNeed;
+
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _GoalCard(
@@ -764,6 +677,12 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                           amount: amount,
                           target: target,
                           progress: progress,
+                          canTransfer: amount > 0 && goals.length > 1,
+                          onTransfer: () => transferGoalSavings(
+                            sourceGoalId: goal.id,
+                            sourceGoalName: goal.name,
+                            sourceBalance: amount,
+                          ),
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -772,55 +691,68 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                 userName: displayName,
                                 target: target,
                                 saved: amount,
-                                duration: 1,
+                                deadline: goal.deadline,
                               ),
                             ),
                           ),
                           onDelete: () async {
-                            await ref
-                                .read(goalsProvider.notifier)
-                                .deleteGoal(id: goal.id);
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                title: const Text('Hapus goal?'),
+                                content: Text(
+                                  'Goal "${goal.name}" dan kontribusi alokasi terkait akan dihapus.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, false),
+                                    child: const Text('Batal'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, true),
+                                    child: const Text('Hapus'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true) return;
+                            try {
+                              await ref
+                                  .read(goalsProvider.notifier)
+                                  .deleteGoal(id: goal.id);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Goal berhasil dihapus'),
+                                ),
+                              );
+                            } catch (error) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    error.toString().replaceFirst(
+                                      'Exception: ',
+                                      '',
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
                           },
                           plannedAmount: _goalAllocationAmounts[goal.id] ?? 0,
-                          maxAllocation:
-                              [
-                                (goal.targetAmount -
-                                        goal.currentAmount +
-                                        (_savedGoalAllocationAmounts[goal.id] ??
-                                            0))
-                                    .clamp(0, 0x7fffffff)
-                                    .toInt(),
-                                ((_monthlySavingsAllocation ?? 0) -
-                                        (_totalGoalAllocation -
-                                            (_goalAllocationAmounts[goal.id] ??
-                                                0)))
-                                    .clamp(0, 0x7fffffff)
-                                    .toInt(),
-                              ].reduce(
-                                (left, right) => left < right ? left : right,
-                              ),
+                          maxAllocation: maxAllocation,
                           onSetAllocation: () {
-                            final otherAllocations =
-                                _totalGoalAllocation -
-                                (_goalAllocationAmounts[goal.id] ?? 0);
                             _showGoalAllocationDialog(
                               goalId: goal.id,
                               goalName: goal.name,
                               currentAmount:
                                   _goalAllocationAmounts[goal.id] ?? 0,
-                              maxSavingsAllocation:
-                                  ((_monthlySavingsAllocation ?? 0) -
-                                          otherAllocations)
-                                      .clamp(0, 0x7fffffff)
-                                      .toInt(),
-                              maxGoalAmount:
-                                  (goal.targetAmount -
-                                          goal.currentAmount +
-                                          (_savedGoalAllocationAmounts[goal
-                                                  .id] ??
-                                              0))
-                                      .clamp(0, 0x7fffffff)
-                                      .toInt(),
+                              maxSavingsAllocation: maxSavingsForThisGoal,
+                              maxGoalAmount: maxGoalNeed,
+                              savingsPool: savingsPool,
                             );
                           },
                           onEdit: () async {
@@ -830,101 +762,133 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                             final controllerTarget = TextEditingController(
                               text: goal.targetAmount.toString(),
                             );
-                            final date =
+                            var selectedDate =
                                 DateTime.tryParse(goal.deadline) ??
                                 DateTime.now().add(const Duration(days: 365));
-                            final pickedDate = await showDialog<DateTime>(
+
+                            final confirmed = await showDialog<bool>(
                               context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('Edit goal'),
-                                content: SizedBox(
-                                  width: 300,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      TextField(
-                                        controller: controllerName,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Goal name',
+                              builder: (ctx) => StatefulBuilder(
+                                builder: (ctx, setDialogState) => AlertDialog(
+                                  title: const Text('Edit goal'),
+                                  content: SizedBox(
+                                    width: 300,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: controllerName,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Goal name',
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      TextField(
-                                        controller: controllerTarget,
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Target amount',
+                                        const SizedBox(height: 12),
+                                        TextField(
+                                          controller: controllerTarget,
+                                          keyboardType: TextInputType.number,
+                                          inputFormatters: [
+                                            FilteringTextInputFormatter
+                                                .digitsOnly,
+                                          ],
+                                          decoration: const InputDecoration(
+                                            labelText: 'Target amount',
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      InkWell(
-                                        onTap: () async {
-                                          final selected = await showDatePicker(
-                                            context: context,
-                                            initialDate: date,
-                                            firstDate: DateTime.now(),
-                                            lastDate: DateTime.now().add(
-                                              const Duration(days: 3650),
+                                        const SizedBox(height: 12),
+                                        InkWell(
+                                          onTap: () async {
+                                            final picked = await showDatePicker(
+                                              context: ctx,
+                                              initialDate: selectedDate,
+                                              firstDate: DateTime.now(),
+                                              lastDate: DateTime.now().add(
+                                                const Duration(days: 3650),
+                                              ),
+                                            );
+                                            if (picked != null) {
+                                              setDialogState(
+                                                () => selectedDate = picked,
+                                              );
+                                            }
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 10,
                                             ),
-                                          );
-                                          if (selected != null && ctx.mounted) {
-                                            Navigator.pop(ctx, selected);
-                                          }
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 10,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.calendar_today_outlined,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                '${date.day}/${date.month}/${date.year}',
-                                              ),
-                                            ],
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.calendar_today_outlined,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Save'),
+                                    ),
+                                  ],
                                 ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () {
-                                      Navigator.pop(ctx, date);
-                                    },
-                                    child: const Text('Save'),
-                                  ),
-                                ],
                               ),
                             );
-                            if (pickedDate != null &&
+                            if (confirmed == true &&
                                 controllerName.text.trim().isNotEmpty) {
+                              if (!context.mounted) return;
                               final targetValue =
-                                  int.tryParse(
-                                    controllerTarget.text
-                                        .replaceAll('.', '')
-                                        .trim(),
-                                  ) ??
+                                  int.tryParse(controllerTarget.text.trim()) ??
                                   goal.targetAmount;
-                              await ref
-                                  .read(goalsProvider.notifier)
-                                  .updateGoal(
-                                    id: goal.id,
-                                    name: controllerName.text.trim(),
-                                    targetAmount: targetValue,
-                                    deadline: pickedDate
-                                        .toIso8601String()
-                                        .substring(0, 10),
-                                  );
+                              if (targetValue <= 0 ||
+                                  targetValue < goal.currentAmount) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Target minimal Rp${_rupiah(goal.currentAmount)}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              try {
+                                await ref
+                                    .read(goalsProvider.notifier)
+                                    .updateGoal(
+                                      id: goal.id,
+                                      name: controllerName.text.trim(),
+                                      targetAmount: targetValue,
+                                      deadline: selectedDate
+                                          .toIso8601String()
+                                          .substring(0, 10),
+                                    );
+                              } catch (error) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      error.toString().replaceFirst(
+                                        'Exception: ',
+                                        '',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
                             }
+                            controllerName.dispose();
+                            controllerTarget.dispose();
                           },
                         ),
                       );
@@ -939,7 +903,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                     (_savedGoalAllocationAmounts[goal.id] ?? 0),
                               ) &&
                               !_isSavingAllocation
-                          ? _saveGoalAllocations
+                          ? () => _saveGoalAllocations(savingsPool)
                           : null,
                       icon: _isSavingAllocation
                           ? const SizedBox(
@@ -1005,7 +969,7 @@ class GoalProgressScreen extends StatelessWidget {
   final String userName;
   final int target;
   final int saved;
-  final int duration;
+  final String deadline;
 
   const GoalProgressScreen({
     super.key,
@@ -1013,18 +977,24 @@ class GoalProgressScreen extends StatelessWidget {
     required this.userName,
     required this.target,
     required this.saved,
-    required this.duration,
+    required this.deadline,
   });
 
   @override
   Widget build(BuildContext context) {
     final progress = target <= 0 ? 0.0 : (saved / target).clamp(0.0, 1.0);
-
     final percentage = (progress * 100).round();
-
     final remaining = (target - saved).clamp(0, target);
 
-    final daily = duration <= 0 ? 0 : (remaining / (duration * 30)).round();
+    final parsedDeadline = DateTime.tryParse(deadline);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final daysRemaining = parsedDeadline != null
+        ? parsedDeadline.difference(today).inDays
+        : 30;
+    final effectiveDays = daysRemaining > 0 ? daysRemaining : 1;
+    final monthsRemaining = (effectiveDays / 30).ceil();
+    final daily = remaining <= 0 ? 0 : (remaining / effectiveDays).ceil();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
@@ -1096,7 +1066,9 @@ class GoalProgressScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            'Goal Progress',
+                            daysRemaining > 0
+                                ? 'Sisa $daysRemaining hari (~$monthsRemaining bulan)'
+                                : 'Target jatuh tempo hari ini / lewat',
                             style: const TextStyle(
                               fontSize: 11,
                               color: _muted,
@@ -1216,8 +1188,9 @@ class GoalProgressScreen extends StatelessWidget {
 
                 _SavingTip(
                   icon: Icons.savings_outlined,
-                  text:
-                      'Save around Rp${_rupiah(daily)} per day to reach your goal faster.',
+                  text: remaining <= 0
+                      ? 'Target tabungan sudah tercapai!'
+                      : 'Sisihkan sekitar Rp${_rupiah(daily)} per hari ($effectiveDays hari tersisa) agar target tercapai tepat waktu.',
                 ),
 
                 const SizedBox(height: 9),
@@ -1274,9 +1247,9 @@ class GoalProgressScreen extends StatelessWidget {
                         color: const Color(0xFFF3F6F3),
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: const Text(
-                        'This Year ▾',
-                        style: TextStyle(
+                      child: Text(
+                        '$monthsRemaining Bulan ▾',
+                        style: const TextStyle(
                           fontSize: 9,
                           color: _muted,
                           fontWeight: FontWeight.w600,
@@ -1304,10 +1277,10 @@ class GoalProgressScreen extends StatelessWidget {
                         LineChartBarData(
                           spots: [
                             FlSpot(0, saved.toDouble()),
-                            FlSpot(1, saved + remaining * 0.16),
-                            FlSpot(2, saved + remaining * 0.32),
-                            FlSpot(3, saved + remaining * 0.50),
-                            FlSpot(4, saved + remaining * 0.72),
+                            FlSpot(1, saved + remaining * 0.2),
+                            FlSpot(2, saved + remaining * 0.4),
+                            FlSpot(3, saved + remaining * 0.6),
+                            FlSpot(4, saved + remaining * 0.8),
                             FlSpot(5, target.toDouble()),
                           ],
                           isCurved: true,
@@ -1385,21 +1358,10 @@ class GoalProgressScreen extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 _HistoryItem(
-                  date: 'Sep 20',
-                  time: '12:57 PM',
-                  description: 'Saving contribution',
-                  amount: saved > 0
-                      ? 'Rp${_rupiah(saved > 100000 ? 100000 : saved)}'
-                      : 'Rp0',
-                ),
-
-                const SizedBox(height: 10),
-
-                _HistoryItem(
-                  date: 'Sep 05',
-                  time: '09:17 AM',
-                  description: 'Saving contribution',
-                  amount: saved > 38000 ? 'Rp38.000' : 'Rp0',
+                  date: 'Total Terkumpul',
+                  time: 'Akumulasi saat ini',
+                  description: 'Alokasi savings ke goal',
+                  amount: 'Rp${_rupiah(saved)}',
                 ),
               ],
             ),
@@ -1410,13 +1372,13 @@ class GoalProgressScreen extends StatelessWidget {
           // ------------------------------------------------------------
           // LAST UPDATE
           // ------------------------------------------------------------
-          Row(
+          const Row(
             children: [
-              const Icon(Icons.update_rounded, size: 15, color: _muted),
-              const SizedBox(width: 6),
+              Icon(Icons.update_rounded, size: 15, color: _muted),
+              SizedBox(width: 6),
               Text(
                 'Last updated · Today',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   color: _muted,
                   fontWeight: FontWeight.w500,
@@ -1530,12 +1492,16 @@ class _HistoryItem extends StatelessWidget {
 }
 
 class _SavingsAllocationPanel extends StatelessWidget {
+  final int netCashflow;
+  final double? savingsPercentage;
   final int? allocation;
   final int? remaining;
   final int assigned;
   final String? error;
 
   const _SavingsAllocationPanel({
+    required this.netCashflow,
+    required this.savingsPercentage,
     required this.allocation,
     required this.remaining,
     required this.assigned,
@@ -1544,6 +1510,10 @@ class _SavingsAllocationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pctLabel = savingsPercentage != null
+        ? ' (${savingsPercentage!.toStringAsFixed(0)}% dari saldo)'
+        : '';
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1554,21 +1524,46 @@ class _SavingsAllocationPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'AI Savings Allocation',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'AI Savings Allocation',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (savingsPercentage != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F2E9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${savingsPercentage!.toStringAsFixed(0)}% Savings',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: _forest,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (allocation != null && remaining != null) ...[
-            _allocationRow('Alokasi bulan ini', allocation!),
+            _allocationRow('Porsi savings$pctLabel', allocation!),
             const SizedBox(height: 5),
-            _allocationRow('Tersedia untuk goals', remaining!),
+            _allocationRow('Sudah dibagi ke goals', assigned),
             const SizedBox(height: 5),
-            _allocationRow('Total untuk goals', assigned),
+            _allocationRow('Sisa porsi belum dibagi', remaining!),
           ] else if (error != null)
             Text(
               'Alokasi savings belum tersedia: $error',
@@ -1604,9 +1599,15 @@ class _SavingsAllocationPanel extends StatelessWidget {
 }
 
 class _BalancePanel extends StatelessWidget {
-  final int amount;
+  final int availableBalance;
+  final int netCashflow;
+  final int lockedInGoals;
 
-  const _BalancePanel({required this.amount});
+  const _BalancePanel({
+    required this.availableBalance,
+    required this.netCashflow,
+    required this.lockedInGoals,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1642,7 +1643,7 @@ class _BalancePanel extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               const Text(
-                'Current Balance',
+                'Available Balance',
                 style: TextStyle(
                   fontSize: 12,
                   color: _muted,
@@ -1655,7 +1656,7 @@ class _BalancePanel extends StatelessWidget {
           const SizedBox(height: 12),
 
           Text(
-            'Rp${_rupiah(amount)}',
+            'Rp${_rupiah(availableBalance)}',
             style: const TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
@@ -1666,16 +1667,16 @@ class _BalancePanel extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          const Row(
+          Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: _sage, size: 15),
-              SizedBox(width: 6),
-              Text(
-                'Keep building your financial goals.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: _forest,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  'Total Saldo: Rp${_rupiah(netCashflow)} · Tersimpan di Goals: Rp${_rupiah(lockedInGoals)}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: _forest,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1695,6 +1696,8 @@ class _GoalCard extends StatelessWidget {
   final int plannedAmount;
   final int maxAllocation;
   final VoidCallback onSetAllocation;
+  final bool canTransfer;
+  final VoidCallback onTransfer;
   final Future<void> Function()? onDelete;
   final Future<void> Function()? onEdit;
 
@@ -1707,6 +1710,8 @@ class _GoalCard extends StatelessWidget {
     required this.plannedAmount,
     required this.maxAllocation,
     required this.onSetAllocation,
+    required this.canTransfer,
+    required this.onTransfer,
     this.onDelete,
     this.onEdit,
   });
@@ -1769,6 +1774,10 @@ class _GoalCard extends StatelessWidget {
                             size: 20,
                           ),
                           onSelected: (value) async {
+                            if (value == 'transfer') {
+                              onTransfer();
+                            }
+
                             if (value == 'edit' && onEdit != null) {
                               await onEdit!();
                             }
@@ -1777,12 +1786,17 @@ class _GoalCard extends StatelessWidget {
                               await onDelete!();
                             }
                           },
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(
+                          itemBuilder: (context) => [
+                            if (canTransfer)
+                              const PopupMenuItem(
+                                value: 'transfer',
+                                child: Text('Pindah dana'),
+                              ),
+                            const PopupMenuItem(
                               value: 'edit',
                               child: Text('Edit goal'),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'delete',
                               child: Text('Delete goal'),
                             ),

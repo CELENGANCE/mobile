@@ -48,7 +48,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Track and manage your finances'), findsOneWidget);
-    expect(find.text('Transactions'), findsNWidgets(2));
+    expect(find.text('Transactions'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));

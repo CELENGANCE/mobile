@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/notification_service.dart';
+import '../widgets/celengance_header.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -28,25 +29,30 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8F6),
-      appBar: AppBar(
-        title: const Text(
-          'Notifikasi',
-          style: TextStyle(fontWeight: FontWeight.w800, color: forest),
-        ),
-        foregroundColor: forest,
-        actions: [
-          TextButton(
-            onPressed: () => NotificationService.instance.markAllRead(),
-            child: const Text(
-              'Tandai semua dibaca',
-              style: TextStyle(
-                color: forest,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+      appBar: CelenganceHeader(
+        backgroundColor: const Color(0xFFF6F8F6),
+        showBell: false,
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Kembali',
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.arrow_back_rounded, color: forest),
+            ),
+            TextButton(
+              onPressed: () => NotificationService.instance.markAllRead(),
+              child: const Text(
+                'Tandai semua dibaca',
+                style: TextStyle(
+                  color: forest,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       body: Column(
         children: [

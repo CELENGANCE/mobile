@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import 'dashboard_screen.dart';
 import 'goal_input_screen.dart';
 
@@ -72,6 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       await ref.read(transactionsProvider.notifier).loadFromApi();
       await ref.read(goalsProvider.notifier).loadFromApi();
+      await NotificationService.instance.refresh();
 
       if (!mounted) return;
 

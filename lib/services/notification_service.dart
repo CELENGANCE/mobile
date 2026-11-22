@@ -96,26 +96,28 @@ class NotificationService {
     await _syncAnnouncements();
   }
 
+  Future<void> refresh() => _syncAnnouncements();
+
   Future<void> _syncAnnouncements() async {
     try {
       final remote = await ApiService.getNotifications();
       final existingIds = notifications.value.map((item) => item.id).toSet();
       final announcements = remote
-          .where((item) {
-            return item['source'] == 'announcement';
-          })
           .map((item) {
-            final id = 'announcement-${item['id']}';
+            final source = item['source']?.toString() ?? 'system';
+            final id = '$source-${item['id']}';
             return AppNotification(
               id: id,
               title: item['title']?.toString() ?? 'Pengumuman',
               body: item['body']?.toString() ?? '',
-              category: 'Sistem',
-              action: 'announcements',
+              category: item['category']?.toString() ??
+                  (source == 'announcement' ? 'Sistem' : 'Sistem'),
+              action: item['action']?.toString() ??
+                  (source == 'announcement' ? 'announcements' : 'dashboard'),
               createdAt:
                   DateTime.tryParse(item['created_at']?.toString() ?? '') ??
                   DateTime.now(),
-              isRead: existingIds.contains(id),
+              isRead: false,
             );
           })
           .where((item) => !existingIds.contains(item.id))
@@ -135,54 +137,7 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
     if (raw == null) {
-      final now = DateTime.now();
-      notifications.value = [
-        AppNotification(
-          id: 'goal-achieved',
-          title: 'Target tabungan tercapai!',
-          body: 'Target Laptop kamu telah mencapai 100%. Kerja bagus!',
-          category: 'Target Tabungan',
-          action: 'savings_goals',
-          createdAt: now.subtract(const Duration(minutes: 30)),
-          isRead: false,
-        ),
-        AppNotification(
-          id: 'budget-warning',
-          title: 'Anggaran hampir habis',
-          body: 'Anggaran Makanan telah digunakan sebesar 85%.',
-          category: 'Anggaran',
-          action: 'budgets',
-          createdAt: now.subtract(const Duration(hours: 1, minutes: 15)),
-          isRead: false,
-        ),
-        AppNotification(
-          id: 'ai-analysis',
-          title: 'Analisis keuangan tersedia',
-          body: 'AI telah menyelesaikan analisis pengeluaran mingguan Anda.',
-          category: 'AI Consultant',
-          action: 'ai_consultant',
-          createdAt: now.subtract(const Duration(days: 1)),
-          isRead: true,
-        ),
-        AppNotification(
-          id: 'income-saved',
-          title: 'Pemasukan berhasil dicatat',
-          body: 'Pemasukan sebesar Rp2.500.000 berhasil ditambahkan ke akun Anda.',
-          category: 'Transaksi',
-          action: 'transactions',
-          createdAt: now.subtract(const Duration(days: 1, hours: 1)),
-          isRead: true,
-        ),
-        AppNotification(
-          id: 'welcome',
-          title: 'Selamat datang di Celenganku!',
-          body: 'Mulai catat keuangan dan raih target tabunganmu.',
-          category: 'Sistem',
-          action: 'dashboard',
-          createdAt: now,
-          isRead: false,
-        ),
-      ];
+      notifications.value = [];
       await _save();
     } else {
       final decoded = jsonDecode(raw) as List;

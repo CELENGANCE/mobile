@@ -16,7 +16,7 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
   const CelenganceHeader({
     super.key,
     this.name = '',
-    this.showMenu = true,
+    this.showMenu = false,
     this.showBell = true,
     this.onMenuTap,
     this.onBellTap,

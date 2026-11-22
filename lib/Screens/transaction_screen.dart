@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
+import '../widgets/celengance_header.dart';
 
 const _forest = Color(0xFF123B27);
 const _muted = Color(0xFF7E8B82);
@@ -1020,63 +1021,29 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: CelenganceHeader(
+        name: widget.name,
         backgroundColor: const Color(0xFFE8EFEB),
-        surfaceTintColor: const Color(0xFFE8EFEB),
-        elevation: 0,
-
-        title: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Transactions',
-              style: TextStyle(
-                color: _forest,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
+        action: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A073B20),
+                blurRadius: 10,
+                offset: Offset(0, 3),
               ),
-            ),
-            SizedBox(height: 1),
-            Text(
-              'TRACK YOUR MONEY',
-              style: TextStyle(
-                color: Color(0xFF8A958E),
-                fontSize: 5.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-              ),
-            ),
-          ],
-        ),
-
-        centerTitle: true,
-
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(13),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0A073B20),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.receipt_long_outlined,
-                color: Color(0xFF738078),
-                size: 18,
-              ),
-            ),
+            ],
           ),
-        ],
+          child: const Icon(
+            Icons.receipt_long_outlined,
+            color: Color(0xFF738078),
+            size: 18,
+          ),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: _refreshTransactions,

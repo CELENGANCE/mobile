@@ -201,7 +201,7 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
             child: Column(
               children: [
                 // Top Header (CelenganceHeader)
-                CelenganceHeader(name: currentUser, showMenu: true),
+                CelenganceHeader(name: currentUser),
 
                 Expanded(
                   child: SingleChildScrollView(
