@@ -43,18 +43,18 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
   Future<void> submitProfile() async {
     setState(() => _loading = true);
 
-    try {
-      final income =
-          double.tryParse(
-            incomeController.text.replaceAll('.', '').replaceAll(',', ''),
-          ) ??
-          12500000;
-      final daily =
-          double.tryParse(
-            dailyController.text.replaceAll('.', '').replaceAll(',', ''),
-          ) ??
-          250000;
+    final income =
+        double.tryParse(
+          incomeController.text.replaceAll('.', '').replaceAll(',', ''),
+        ) ??
+        12500000;
+    final daily =
+        double.tryParse(
+          dailyController.text.replaceAll('.', '').replaceAll(',', ''),
+        ) ??
+        250000;
 
+    try {
       await ApiService.saveOnboarding(
         income: income,
         dailyExpense: daily,
@@ -75,6 +75,8 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
           goal: widget.goal,
           price: widget.price,
           duration: widget.duration,
+          income: income.toString(),
+          daily: daily.toString(),
         ),
       ),
     );

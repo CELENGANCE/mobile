@@ -2,21 +2,25 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'financial_profile_screen.dart';
+import '../services/api_service.dart';
+import 'dashboard_screen.dart';
 
 class AIAnalysisScreen extends StatefulWidget {
   final String name;
   final String goal;
   final String price;
   final String duration;
+  final String income;
+  final String daily;
 
   const AIAnalysisScreen({
     super.key,
-
     required this.name,
     required this.goal,
     required this.price,
     required this.duration,
+    this.income = '12500000',
+    this.daily = '250000',
   });
 
   @override
@@ -25,40 +29,72 @@ class AIAnalysisScreen extends StatefulWidget {
 
 class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
   double progress = 0;
+  Timer? _progressTimer;
+  String? _errorMessage;
+  bool _analysisStarted = false;
 
   @override
   void initState() {
     super.initState();
-
-    startAnalysis();
+    WidgetsBinding.instance.addPostFrameCallback((_) => startAnalysis());
   }
 
-  void startAnalysis() {
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      setState(() {
-        progress += 0.2;
-      });
+  @override
+  void dispose() {
+    _progressTimer?.cancel();
+    super.dispose();
+  }
 
-      if (progress >= 1) {
+  Future<void> startAnalysis() async {
+    if (_analysisStarted) return;
+    _analysisStarted = true;
+
+    _progressTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+      if (!mounted) {
         timer.cancel();
+        return;
+      }
+      setState(() {
+        progress = (progress + 0.1).clamp(0.0, 0.9);
+      });
+    });
 
+    try {
+      final response = await ApiService.getFinancialAdvice();
+      if (!mounted) return;
+
+      if (response['success'] != true || response['data'] is! Map) {
+        throw Exception('Backend returned an invalid AI analysis response');
+      }
+
+      setState(() {
+        progress = 1;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        progress = 1;
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      _progressTimer?.cancel();
+      if (mounted) {
         Navigator.pushReplacement(
           context,
-
           MaterialPageRoute(
-            builder: (context) => FinancialProfileScreen(
+            builder: (_) => DashboardScreen(
               name: widget.name,
-
               goal: widget.goal,
-
               price: widget.price,
-
               duration: widget.duration,
+              income: widget.income,
+              daily: widget.daily,
             ),
           ),
         );
       }
-    });
+    }
   }
 
   @override
@@ -104,7 +140,8 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF788D).withValues(alpha: 0.15),
+                          color: const Color(0xFFFF788D)
+                              .withValues(alpha: 0.15),
 
                           blurRadius: 30,
                         ),
@@ -156,6 +193,20 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
                     ),
                   ),
 
+                  if (_errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFC63D55),
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 35),
 
                   Container(
@@ -196,9 +247,15 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
                         const SizedBox(height: 25),
 
-                        AnalysisItem(text: 'Income pattern', done: progress > .2),
+                        AnalysisItem(
+                          text: 'Income pattern',
+                          done: progress > .2,
+                        ),
 
-                        AnalysisItem(text: 'Spending habit', done: progress > .5),
+                        AnalysisItem(
+                          text: 'Spending habit',
+                          done: progress > .5,
+                        ),
 
                         AnalysisItem(
                           text: 'Goal feasibility',

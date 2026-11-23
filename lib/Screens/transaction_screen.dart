@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../providers/app_providers.dart';
+import '../services/api_service.dart';
 
 const _forest = Color(0xFF123B27);
 const _muted = Color(0xFF7E8B82);
@@ -55,6 +59,72 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     _nameController.dispose();
     _amountController.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanReceipt(StateSetter setSheetState) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('Scan with camera'),
+              onTap: () =>
+                  Navigator.pop(sheetContext, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Choose from gallery'),
+              onTap: () =>
+                  Navigator.pop(sheetContext, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final image = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 82,
+      maxWidth: 1600,
+    );
+    if (image == null) return;
+
+    try {
+      final bytes = await image.readAsBytes();
+      final result = await ApiService.extractReceipt(
+        imageBase64: base64Encode(bytes),
+        mimeType: image.mimeType ?? 'image/jpeg',
+      );
+      final name = result['name']?.toString().trim() ?? '';
+      final amount = num.tryParse(result['amount']?.toString() ?? '')?.round();
+
+      setSheetState(() {
+        if (name.isNotEmpty) _nameController.text = name;
+        if (amount != null && amount > 0) {
+          _amountController.text = amount.toString();
+        }
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Receipt read: ${name.isEmpty ? 'transaction found' : name}. '
+            'Please confirm the type and category.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
   }
 
   Future<void> _showAddTransaction() async {
@@ -131,7 +201,17 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const SizedBox(height: 15),
+                OutlinedButton.icon(
+                  onPressed: () => _scanReceipt(setSheetState),
+                  icon: const Icon(Icons.document_scanner_rounded),
+                  label: const Text('Scan receipt with AI'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _forest,
+                    minimumSize: const Size(double.infinity, 48),
+                    side: const BorderSide(color: _line),
+                  ),
+                ),
+                const SizedBox(height: 11),
                 TextField(
                   controller: _nameController,
                   decoration: _fieldDecoration(

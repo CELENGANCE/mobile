@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'secure_storage_service.dart';
 
@@ -270,5 +269,31 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getFinancialAdvice() {
     return _request('GET', '/ai/advice');
+  }
+
+  static Future<String> chatWithFinanceAssistant(String message) async {
+    final response = await _request(
+      'POST',
+      '/ai/chat',
+      body: {'message': message},
+    );
+    return (response['reply'] ?? '').toString();
+  }
+
+  static Future<Map<String, dynamic>> extractReceipt({
+    required String imageBase64,
+    required String mimeType,
+  }) async {
+    final response = await _request(
+      'POST',
+      '/ai/receipt',
+      body: {
+        'image_base64': imageBase64,
+        'mime_type': mimeType,
+      },
+    );
+    final data = response['data'];
+    if (data is! Map) return const {};
+    return Map<String, dynamic>.from(data);
   }
 }

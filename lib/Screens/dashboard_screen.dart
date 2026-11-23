@@ -8,6 +8,7 @@ import '../providers/app_providers.dart';
 import '../services/api_service.dart';
 import 'goals_screen.dart';
 import 'transaction_screen.dart';
+import 'finance_chat_screen.dart';
 
 String formatRupiah(String value) {
   final number = int.tryParse(value) ?? 0;
@@ -1687,6 +1688,19 @@ class _AiInsightTab extends StatelessWidget {
                     : const Icon(Icons.refresh_rounded, color: forest),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const FinanceChatScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            label: const Text('Ask Finance Assistant'),
           ),
           const SizedBox(height: 16),
           Container(
