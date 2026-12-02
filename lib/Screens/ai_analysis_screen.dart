@@ -1,14 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import 'financial_profile_screen.dart';
+import '../services/api_service.dart';
+import 'dashboard_screen.dart';
 
 class AIAnalysisScreen extends StatefulWidget {
   final String name;
   final String goal;
   final String price;
   final String duration;
+  final String income;
+  final String daily;
 
   const AIAnalysisScreen({
     super.key,
@@ -17,6 +18,8 @@ class AIAnalysisScreen extends StatefulWidget {
     required this.goal,
     required this.price,
     required this.duration,
+    required this.income,
+    required this.daily,
   });
 
   @override
@@ -25,6 +28,8 @@ class AIAnalysisScreen extends StatefulWidget {
 
 class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
   double progress = 0;
+  String? errorMessage;
+  bool loading = true;
 
   @override
   void initState() {
@@ -33,32 +38,44 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
     startAnalysis();
   }
 
-  void startAnalysis() {
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      setState(() {
-        progress += 0.2;
-      });
-
-      if (progress >= 1) {
-        timer.cancel();
-
-        Navigator.pushReplacement(
-          context,
-
-          MaterialPageRoute(
-            builder: (context) => FinancialProfileScreen(
-              name: widget.name,
-
-              goal: widget.goal,
-
-              price: widget.price,
-
-              duration: widget.duration,
-            ),
-          ),
-        );
-      }
+  Future<void> startAnalysis() async {
+    setState(() {
+      loading = true;
+      errorMessage = null;
+      progress = 0.2;
     });
+
+    try {
+      final response = await ApiService.getFinancialAdvice();
+      final advice = response['data'];
+      if (advice is! Map) {
+        throw const FormatException('Backend returned an invalid AI analysis');
+      }
+      if (!mounted) return;
+      setState(() => progress = 1);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DashboardScreen(
+            name: widget.name,
+            goal: widget.goal,
+            price: widget.price,
+            duration: widget.duration,
+            income: widget.income,
+            daily: widget.daily,
+            initialAiAdvice: Map<String, dynamic>.from(advice),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   @override
@@ -205,6 +222,15 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
                           done: progress > .8,
                         ),
+                        if (errorMessage != null) ...[
+                          const SizedBox(height: 8),
+                          Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: loading ? null : startAnalysis,
+                            child: const Text('Coba lagi'),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'goal_input_screen.dart';
 import 'login_screen.dart';
+import 'terms_dialog.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -17,6 +18,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _termsAccepted = false;
 
   @override
   void dispose() {
@@ -223,6 +225,43 @@ class _SignupScreenState extends State<SignupScreen> {
 
                             const SizedBox(height: 24),
 
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: Checkbox(
+                                    value: _termsAccepted,
+                                    activeColor: forest,
+                                    onChanged: (value) => setState(
+                                      () => _termsAccepted = value ?? false,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Wrap(
+                                    children: [
+                                      const Text('Saya telah membaca dan menyetujui ', style: TextStyle(fontSize: 12, height: 1.5, color: subtitleGrey)),
+                                      GestureDetector(
+                                        onTap: () => showCelenganceTerms(context),
+                                        child: const Text('Syarat dan Ketentuan', style: TextStyle(fontSize: 12, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
+                                      ),
+                                      const Text(' serta ', style: TextStyle(fontSize: 12, height: 1.5, color: subtitleGrey)),
+                                      GestureDetector(
+                                        onTap: () => showCelenganceTerms(context),
+                                        child: const Text('Kebijakan Privasi', style: TextStyle(fontSize: 12, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
+                                      ),
+                                      const Text(' Celengance.', style: TextStyle(fontSize: 12, height: 1.5, color: subtitleGrey)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 16),
+
                             // Create Account button
                             SizedBox(
                               width: double.infinity,
@@ -236,7 +275,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                     borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
-                                onPressed: () {
+                                onPressed: _termsAccepted ? () {
                                   Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
@@ -244,7 +283,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                           const GoalInputScreen(),
                                     ),
                                   );
-                                },
+                                } : null,
                                 child: const Text(
                                   'Create Account',
                                   style: TextStyle(

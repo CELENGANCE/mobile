@@ -362,4 +362,5 @@ class ApiService {
   static Future<Map<String, dynamic>> getFinancialAdvice() {
     return _request('GET', '/ai/advice');
   }
+
 }

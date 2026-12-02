@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import 'dashboard_screen.dart';
 import 'goal_input_screen.dart';
+import 'terms_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -25,8 +26,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool loading = false;
   bool signIn = true;
   bool obscurePassword = true;
+  bool termsAccepted = false;
 
   Future<void> submit() async {
+    if (!signIn && !termsAccepted) {
+      setState(() => error = 'Setujui Syarat dan Ketentuan serta Kebijakan Privasi untuk membuat akun.');
+      return;
+    }
     if (!signIn && nameController.text.trim().isEmpty) {
       setState(() => error = 'Please enter your name');
       return;
@@ -103,29 +109,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         setState(() => loading = false);
       }
     }
-  }
-
-  void openDemo() {
-    const demoName = 'Pengguna Demo';
-
-    ref
-        .read(authProvider.notifier)
-        .setAuth(token: '', name: demoName, onboardingCompleted: true);
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const DashboardScreen(
-          name: demoName,
-          goal: 'Dashboard',
-          price: '0',
-          duration: '1',
-          income: '0',
-          daily: '0',
-          localDemo: true,
-        ),
-      ),
-    );
   }
 
   @override
@@ -357,6 +340,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                             setState(() {
                                               signIn = false;
                                               error = null;
+                                              termsAccepted = false;
                                             });
                                           }),
                                         ],
@@ -399,6 +383,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       Icons.lock_outline_rounded,
                                       true,
                                     ),
+
+                                    if (!signIn) ...[
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: Checkbox(
+                                              value: termsAccepted,
+                                              activeColor: forest,
+                                              onChanged: (value) => setState(() {
+                                                termsAccepted = value ?? false;
+                                                error = null;
+                                              }),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Wrap(
+                                              children: [
+                                                const Text('Saya telah membaca dan menyetujui ', style: TextStyle(fontSize: 11, height: 1.5)),
+                                                GestureDetector(
+                                                  onTap: () => showCelenganceTerms(context),
+                                                  child: const Text('Syarat dan Ketentuan', style: TextStyle(fontSize: 11, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
+                                                ),
+                                                const Text(' serta ', style: TextStyle(fontSize: 11, height: 1.5)),
+                                                GestureDetector(
+                                                  onTap: () => showCelenganceTerms(context),
+                                                  child: const Text('Kebijakan Privasi', style: TextStyle(fontSize: 11, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
+                                                ),
+                                                const Text(' Celengance.', style: TextStyle(fontSize: 11, height: 1.5)),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
 
                                     // ========================================
                                     // ERROR
@@ -457,31 +480,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                     ),
 
-                                    const SizedBox(height: 10),
-
-                                    // ========================================
-                                    // DEMO LOGIN
-                                    // ========================================
-                                    TextButton.icon(
-                                      onPressed: loading ? null : openDemo,
-                                      icon: const Icon(
-                                        Icons.visibility_outlined,
-                                        size: 17,
-                                      ),
-                                      label: const Text(
-                                        'Masuk sebagai Demo',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: forest,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                        ),
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),

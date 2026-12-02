@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import '../providers/app_providers.dart';
 import '../services/api_service.dart';
 import '../widgets/celengance_header.dart';
 import 'goals_screen.dart';
+import 'terms_dialog.dart';
 import 'transaction_screen.dart';
 
 String formatRupiah(String value) {
@@ -25,7 +28,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
   final String income;
   final String daily;
   final bool autoAnalyzeWithAI;
-  final bool localDemo;
+  final Map<String, dynamic>? initialAiAdvice;
 
   const DashboardScreen({
     super.key,
@@ -36,7 +39,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
     required this.income,
     required this.daily,
     this.autoAnalyzeWithAI = true,
-    this.localDemo = false,
+    this.initialAiAdvice,
   });
 
   @override
@@ -48,6 +51,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   bool _isAiLoading = false;
   String? _aiSummary;
+  String? _aiHabitAnalysis;
   String? _aiGoalAnalysis;
   String? _aiError;
   List<String> _aiRecommendations = [];
@@ -67,14 +71,44 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    if (!widget.localDemo) {
-      _loadTransactionSummary();
-      _loadFinancialProfile();
-      if (widget.autoAnalyzeWithAI) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
+    _applyInitialAiAdvice();
+    _loadTransactionSummary();
+    _loadFinancialProfile();
+    if (widget.autoAnalyzeWithAI && widget.initialAiAdvice == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
+    }
+  }
+
+  void _applyInitialAiAdvice() {
+    final advice = widget.initialAiAdvice;
+    if (advice == null) return;
+    final allocation = advice['ai_allocation'];
+    if (allocation is Map) {
+      _aiAllocation = Map<String, dynamic>.from(allocation);
+    }
+    final result = _decodeAiInsights(advice['ai_insights']);
+    if (result is Map) {
+      _aiSummary = result['summary']?.toString();
+      _aiHabitAnalysis = result['habit_analysis']?.toString();
+      _aiGoalAnalysis = result['goal_analysis']?.toString();
+      final recommendations = result['recommendations'];
+      if (recommendations is List) {
+        _aiRecommendations = recommendations
+            .map((item) => item.toString())
+            .toList();
       }
-    } else {
-      _isFinancialProfileLoading = false;
+    } else if (advice['ai_insights'] is String) {
+      _aiSummary = advice['ai_insights'] as String;
+    }
+    _aiError = advice['ai_error']?.toString();
+  }
+
+  dynamic _decodeAiInsights(dynamic value) {
+    if (value is! String) return value;
+    try {
+      return jsonDecode(value);
+    } on FormatException {
+      return value;
     }
   }
 
@@ -154,19 +188,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         await ref.read(goalsProvider.notifier).loadFromApi();
       }
 
-      final result = responseData['ai_insights'];
+      final rawResult = responseData['ai_insights'];
+      final result = _decodeAiInsights(rawResult);
       if (!mounted) return;
 
       setState(() {
         if (result is Map) {
           _aiSummary = result['summary']?.toString();
+          _aiHabitAnalysis = result['habit_analysis']?.toString();
           _aiGoalAnalysis = result['goal_analysis']?.toString();
           final recs = result['recommendations'];
           if (recs is List) {
             _aiRecommendations = recs.map((item) => item.toString()).toList();
           }
-        } else if (result is String) {
-          _aiSummary = result;
+        } else if (rawResult is String) {
+          _aiSummary = rawResult;
         }
       });
     } catch (e) {
@@ -353,6 +389,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           _AiInsightTab(
             name: displayName,
             summary: _aiSummary,
+            habitAnalysis: _aiHabitAnalysis,
             goalAnalysis: _aiGoalAnalysis,
             recommendations: _aiRecommendations,
             isLoading: _isAiLoading,
@@ -1628,6 +1665,40 @@ class _ProfileScreenState extends State<_ProfileScreen> {
               const Color(0xFFF75D80),
             ),
           ],
+
+          const SizedBox(height: 20),
+          const Text(
+            'Informasi',
+            style: TextStyle(
+              color: Color(0xFF435249),
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ListTile(
+              leading: const Icon(
+                Icons.description_outlined,
+                color: Color(0xFF3D6B50),
+              ),
+              title: const Text(
+                'Syarat dan Ketentuan',
+                style: TextStyle(
+                  color: Color(0xFF0A280F),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: const Text('Baca ketentuan penggunaan Celengance'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => showCelenganceTerms(context),
+            ),
+          ),
         ],
       ),
     );
@@ -1697,6 +1768,7 @@ class _ProfileScreenState extends State<_ProfileScreen> {
 class _AiInsightTab extends StatelessWidget {
   final String name;
   final String? summary;
+  final String? habitAnalysis;
   final String? goalAnalysis;
   final List<String> recommendations;
   final bool isLoading;
@@ -1705,6 +1777,7 @@ class _AiInsightTab extends StatelessWidget {
   const _AiInsightTab({
     required this.name,
     required this.summary,
+    required this.habitAnalysis,
     required this.goalAnalysis,
     required this.recommendations,
     required this.isLoading,
@@ -1860,6 +1933,16 @@ class _AiInsightTab extends StatelessWidget {
                 icon: Icons.track_changes_rounded,
                 title: 'Goal Analysis',
                 text: goalAnalysis!,
+                color: forest,
+              ),
+            ],
+
+            if (habitAnalysis != null && habitAnalysis!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _aiCard(
+                icon: Icons.auto_awesome_rounded,
+                title: 'Analisis Kebiasaan Belanja',
+                text: habitAnalysis!,
                 color: forest,
               ),
             ],
