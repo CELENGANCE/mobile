@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -78,6 +80,46 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     super.dispose();
   }
 
+  Future<void> _extractReceiptWithAI(
+    XFile image, {
+    required BuildContext sheetContext,
+    void Function(String)? updateCategory,
+  }) async {
+    final bytes = await image.readAsBytes();
+
+    final result = await ApiService.extractReceipt(
+      imageBase64: base64Encode(bytes),
+      mimeType: image.mimeType ?? 'image/jpeg',
+    );
+
+    if (!mounted || !sheetContext.mounted) return;
+
+    final name = result['name']?.toString().trim() ?? '';
+    final amount = num.tryParse(result['amount']?.toString() ?? '')?.round();
+
+    final category = result['category']?.toString();
+
+    if (name.isNotEmpty) {
+      _nameController.text = name;
+    }
+
+    if (amount != null && amount > 0) {
+      _amountController.text = amount.toString();
+    }
+
+    if (category != null && _categories.skip(1).contains(category)) {
+      updateCategory?.call(category);
+    }
+
+    ScaffoldMessenger.of(sheetContext).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Receipt processed. Please review the transaction details.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickReceipt(
     ImageSource source, {
     required BuildContext sheetContext,
@@ -95,15 +137,17 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
 
       if (kIsWeb) {
         final previewBytes = await image.readAsBytes();
+
         if (!sheetContext.mounted) return;
+
         updatePreview(previewBytes);
-        ScaffoldMessenger.of(sheetContext).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Foto berhasil dipilih. Isi nama, nominal, dan kategori transaksi secara manual di Chrome.',
-            ),
-          ),
+
+        await _extractReceiptWithAI(
+          image,
+          sheetContext: sheetContext,
+          updateCategory: updateCategory,
         );
+
         return;
       }
 
@@ -163,6 +207,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     required BuildContext sheetContext,
     required void Function(bool) updateLoading,
     required void Function(Uint8List) updatePreview,
+    required void Function(String) updateCategory,
   }) async {
     CameraController? controller;
     updateLoading(true);
@@ -219,14 +264,15 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       );
       if (capturedImage != null) {
         final previewBytes = await capturedImage.readAsBytes();
+
         if (!sheetContext.mounted) return;
+
         updatePreview(previewBytes);
-        ScaffoldMessenger.of(sheetContext).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Foto berhasil diambil. Isi detail transaksi secara manual di Chrome.',
-            ),
-          ),
+
+        await _extractReceiptWithAI(
+          capturedImage,
+          sheetContext: sheetContext,
+          updateCategory: updateCategory,
         );
       }
     } catch (error) {
@@ -334,6 +380,10 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                                         updatePreview: (bytes) => setSheetState(
                                           () => receiptPreview = bytes,
                                         ),
+                                        updateCategory: (value) =>
+                                            setSheetState(
+                                              () => category = value,
+                                            ),
                                         updateLoading: (value) => setSheetState(
                                           () => isScanningReceipt = value,
                                         ),
@@ -401,7 +451,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                   const SizedBox(height: 6),
                   Text(
                     kIsWeb
-                        ? 'Chrome akan menampilkan kamera. Gunakan “Pilih file” untuk gambar lokal; isi detail transaksi secara manual.'
+                        ? 'Ambil foto atau pilih gambar struk. AI akan membantu mengisi detail transaksi secara otomatis.'
                         : 'Scan struk atau pilih gambar. Teks struk dibaca di perangkat, lalu AI menyarankan detail untuk diperiksa sebelum disimpan.',
                     style: const TextStyle(fontSize: 10, color: _muted),
                     textAlign: TextAlign.center,
@@ -1492,17 +1542,21 @@ String _formatRupiah(int amount) => amount.toString().replaceAllMapped(
 );
 
 Color _categoryColor(String category) => switch (category) {
-  'Makanan' => const Color(0xFFE984A0),
-  'Transportasi' => const Color(0xFFE78E74),
-  'Hiburan' => const Color(0xFF8972C8),
-  'Belanja' => const Color(0xFFE9A466),
+  'Food' || 'Makanan' => const Color(0xFFE984A0),
+  'Transport' || 'Transportasi' => const Color(0xFFE78E74),
+  'Entertainment' || 'Hiburan' => const Color(0xFF8972C8),
+  'Shopping' || 'Belanja' => const Color(0xFFE9A466),
+  'Bills' => const Color(0xFF5B8DB8),
+  'Health' => const Color(0xFFD16E83),
   _ => const Color(0xFF719981),
 };
 
 IconData _categoryIcon(String category) => switch (category) {
-  'Makanan' => Icons.restaurant_rounded,
-  'Transportasi' => Icons.directions_car_rounded,
-  'Hiburan' => Icons.movie_outlined,
-  'Belanja' => Icons.shopping_bag_outlined,
+  'Food' || 'Makanan' => Icons.restaurant_rounded,
+  'Transport' || 'Transportasi' => Icons.directions_car_rounded,
+  'Entertainment' || 'Hiburan' => Icons.movie_outlined,
+  'Shopping' || 'Belanja' => Icons.shopping_bag_outlined,
+  'Bills' => Icons.receipt_long_outlined,
+  'Health' => Icons.favorite_outline_rounded,
   _ => Icons.receipt_long_outlined,
 };

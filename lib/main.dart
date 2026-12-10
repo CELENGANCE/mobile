@@ -3,6 +3,7 @@ import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'Screens/splash_screen.dart';
+import 'Screens/goal_input_screen.dart';
 import 'providers/transaction_provider.dart';
 import 'services/notification_service.dart';
 
@@ -76,6 +77,7 @@ class CelenganceApp extends StatelessWidget {
         ),
 
         home: const SplashScreen(),
+        routes: {'/goal-input': (_) => const GoalInputScreen()},
       ),
     );
   }

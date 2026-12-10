@@ -11,6 +11,7 @@ import '../widgets/celengance_header.dart';
 import 'goals_screen.dart';
 import 'terms_dialog.dart';
 import 'transaction_screen.dart';
+import 'finance_chat_screen.dart';
 
 String formatRupiah(String value) {
   final number = int.tryParse(value) ?? 0;
@@ -55,7 +56,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String? _aiGoalAnalysis;
   String? _aiError;
   List<String> _aiRecommendations = [];
+  List<Map<String, dynamic>> _aiAdvice = [];
   Map<String, dynamic>? _aiAllocation;
+  Map<String, dynamic>? _financialHealth;
+  Map<String, dynamic>? _personality;
   Map<String, int>? _transactionSummary;
   Map<String, dynamic>? _financialProfile;
   bool _isFinancialProfileLoading = true;
@@ -74,24 +78,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _applyInitialAiAdvice();
     _loadTransactionSummary();
     _loadFinancialProfile();
-    if (widget.autoAnalyzeWithAI && widget.initialAiAdvice == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadAiAnalysis());
-    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      if (widget.autoAnalyzeWithAI) {
+        if (widget.initialAiAdvice == null) {
+          _loadAiAnalysis();
+        } else {
+          _loadAdditionalAiData();
+        }
+      }
+    });
   }
 
   void _applyInitialAiAdvice() {
     final advice = widget.initialAiAdvice;
     if (advice == null) return;
+
     final allocation = advice['ai_allocation'];
+
     if (allocation is Map) {
       _aiAllocation = Map<String, dynamic>.from(allocation);
     }
+
+    final adviceList = advice['advice'];
+
+    if (adviceList is List) {
+      _aiAdvice = adviceList
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
     final result = _decodeAiInsights(advice['ai_insights']);
+
     if (result is Map) {
       _aiSummary = result['summary']?.toString();
       _aiHabitAnalysis = result['habit_analysis']?.toString();
       _aiGoalAnalysis = result['goal_analysis']?.toString();
+
       final recommendations = result['recommendations'];
+
       if (recommendations is List) {
         _aiRecommendations = recommendations
             .map((item) => item.toString())
@@ -100,7 +128,42 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     } else if (advice['ai_insights'] is String) {
       _aiSummary = advice['ai_insights'] as String;
     }
+
     _aiError = advice['ai_error']?.toString();
+  }
+
+  Future<void> _loadAdditionalAiData() async {
+    Map<String, dynamic>? health;
+    Map<String, dynamic>? personality;
+
+    try {
+      final healthResponse = await ApiService.getFinancialHealth();
+
+      if (healthResponse['data'] is Map) {
+        health = Map<String, dynamic>.from(healthResponse['data'] as Map);
+      }
+    } catch (error) {
+      debugPrint('Financial Health error: $error');
+    }
+
+    try {
+      final personalityResponse = await ApiService.getPersonalityAnalysis();
+
+      if (personalityResponse['data'] is Map) {
+        personality = Map<String, dynamic>.from(
+          personalityResponse['data'] as Map,
+        );
+      }
+    } catch (error) {
+      debugPrint('Financial Personality error: $error');
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _financialHealth = health;
+      _personality = personality;
+    });
   }
 
   dynamic _decodeAiInsights(dynamic value) {
@@ -167,6 +230,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _loadAiAnalysis() async {
     if (!mounted || _isAiLoading) return;
+
     setState(() {
       _isAiLoading = true;
       _aiError = null;
@@ -175,21 +239,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     try {
       final response = await ApiService.getFinancialAdvice();
       final responseData = response['data'];
+
       if (responseData is! Map) {
         throw Exception('Backend returned an invalid AI analysis response');
       }
 
       final allocation = responseData['ai_allocation'];
-      if (allocation is Map) {
-        if (!mounted) return;
-        setState(() {
-          _aiAllocation = Map<String, dynamic>.from(allocation);
-        });
-        await ref.read(goalsProvider.notifier).loadFromApi();
-      }
-
+      final advice = responseData['advice'];
       final rawResult = responseData['ai_insights'];
       final result = _decodeAiInsights(rawResult);
+
+      Map<String, dynamic>? health;
+      Map<String, dynamic>? personality;
+
+      final additionalErrors = <String>[];
+      final aiError = responseData['ai_error']?.toString();
+
+      if (aiError != null && aiError.isNotEmpty) {
+        additionalErrors.add(aiError);
+      }
+
+      try {
+        final healthResponse = await ApiService.getFinancialHealth();
+
+        if (healthResponse['data'] is Map) {
+          health = Map<String, dynamic>.from(healthResponse['data'] as Map);
+        }
+      } catch (error) {
+        additionalErrors.add('Financial health: $error');
+      }
+
+      try {
+        final personalityResponse = await ApiService.getPersonalityAnalysis();
+
+        if (personalityResponse['data'] is Map) {
+          personality = Map<String, dynamic>.from(
+            personalityResponse['data'] as Map,
+          );
+        }
+      } catch (error) {
+        additionalErrors.add('Personality: $error');
+      }
+
       if (!mounted) return;
 
       setState(() {
@@ -197,21 +288,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           _aiSummary = result['summary']?.toString();
           _aiHabitAnalysis = result['habit_analysis']?.toString();
           _aiGoalAnalysis = result['goal_analysis']?.toString();
+
           final recs = result['recommendations'];
+
           if (recs is List) {
             _aiRecommendations = recs.map((item) => item.toString()).toList();
           }
         } else if (rawResult is String) {
           _aiSummary = rawResult;
         }
+
+        if (advice is List) {
+          _aiAdvice = advice
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList();
+        }
+
+        if (allocation is Map) {
+          _aiAllocation = Map<String, dynamic>.from(allocation);
+        }
+
+        _financialHealth = health;
+        _personality = personality;
+
+        _aiError = additionalErrors.isEmpty
+            ? null
+            : additionalErrors.join('\n');
       });
-    } catch (e) {
+
+      if (allocation is Map && mounted) {
+        await ref.read(goalsProvider.notifier).loadFromApi();
+      }
+    } catch (error) {
       if (!mounted) return;
+
       setState(() {
-        _aiError = e.toString().replaceFirst('Exception: ', '');
+        _aiError = error.toString().replaceFirst('Exception: ', '');
       });
     } finally {
-      if (mounted) setState(() => _isAiLoading = false);
+      if (mounted) {
+        setState(() => _isAiLoading = false);
+      }
     }
   }
 
@@ -249,6 +367,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final transactions = ref.watch(transactionsProvider);
     final goals = ref.watch(goalsProvider);
+
+    ref.listen(transactionsProvider, (previous, next) {
+      if (previous != null && previous != next) {
+        _loadTransactionSummary();
+      }
+    });
     final transactionIncome = transactions
         .where((item) => item.type == 'income')
         .fold<int>(0, (sum, item) => sum + item.amount);
@@ -392,6 +516,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             habitAnalysis: _aiHabitAnalysis,
             goalAnalysis: _aiGoalAnalysis,
             recommendations: _aiRecommendations,
+            financialHealth: _financialHealth,
+            personality: _personality,
+            advice: _aiAdvice,
             isLoading: _isAiLoading,
             error: _aiError,
             onRefresh: _loadAiAnalysis,
@@ -694,7 +821,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Row(
                 children: [
                   Text(
-                    '82',
+                    _financialHealth?['score']?.toString() ?? '--',
                     style: TextStyle(
                       color: forest,
                       fontWeight: FontWeight.w800,
@@ -717,7 +844,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ),
 
-        _pill('Excellent', const Color(0xFFD9F3DF), const Color(0xFF4B9A60)),
+        _pill(
+          _financialHealth?['category']?.toString() ??
+              (_isAiLoading ? 'Loading' : 'Unavailable'),
+          const Color(0xFFD9F3DF),
+          const Color(0xFF4B9A60),
+        ),
       ],
     ),
   );
@@ -1681,22 +1813,27 @@ class _ProfileScreenState extends State<_ProfileScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: ListTile(
-              leading: const Icon(
-                Icons.description_outlined,
-                color: Color(0xFF3D6B50),
-              ),
-              title: const Text(
-                'Syarat dan Ketentuan',
-                style: TextStyle(
-                  color: Color(0xFF0A280F),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(
+                  Icons.description_outlined,
+                  color: Color(0xFF3D6B50),
                 ),
+                title: const Text(
+                  'Syarat dan Ketentuan',
+                  style: TextStyle(
+                    color: Color(0xFF0A280F),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: const Text('Baca ketentuan penggunaan Celengance'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showCelenganceTerms(context),
               ),
-              subtitle: const Text('Baca ketentuan penggunaan Celengance'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showCelenganceTerms(context),
             ),
           ),
         ],
@@ -1771,15 +1908,22 @@ class _AiInsightTab extends StatelessWidget {
   final String? habitAnalysis;
   final String? goalAnalysis;
   final List<String> recommendations;
+  final Map<String, dynamic>? financialHealth;
+  final Map<String, dynamic>? personality;
+  final List<Map<String, dynamic>> advice;
   final bool isLoading;
   final String? error;
   final VoidCallback onRefresh;
+
   const _AiInsightTab({
     required this.name,
     required this.summary,
     required this.habitAnalysis,
     required this.goalAnalysis,
     required this.recommendations,
+    required this.financialHealth,
+    required this.personality,
+    required this.advice,
     required this.isLoading,
     required this.error,
     required this.onRefresh,
@@ -1866,6 +2010,19 @@ class _AiInsightTab extends StatelessWidget {
 
             const SizedBox(height: 14),
 
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const FinanceChatScreen()),
+                );
+              },
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: const Text('Ask Finance Assistant'),
+            ),
+
+            const SizedBox(height: 14),
+
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -1945,6 +2102,46 @@ class _AiInsightTab extends StatelessWidget {
                 text: habitAnalysis!,
                 color: forest,
               ),
+            ],
+
+            if (financialHealth != null) ...[
+              const SizedBox(height: 12),
+
+              _aiCard(
+                icon: Icons.health_and_safety_outlined,
+                title: 'Financial Health',
+                text:
+                    'Category: ${financialHealth!['category'] ?? '-'}\n'
+                    'Score: ${financialHealth!['score'] ?? '-'} / 100',
+                color: forest,
+              ),
+            ],
+
+            if (personality != null) ...[
+              const SizedBox(height: 12),
+
+              _aiCard(
+                icon: Icons.psychology_alt_outlined,
+                title: 'Financial Personality',
+                text:
+                    '${personality!['personality'] ?? '-'}\n'
+                    'Score: ${personality!['score'] ?? '-'}\n\n'
+                    '${personality!['insight'] ?? 'Belum ada insight keuangan.'}',
+                color: forest,
+              ),
+            ],
+
+            if (advice.isNotEmpty) ...[
+              for (final item in advice) ...[
+                const SizedBox(height: 12),
+
+                _aiCard(
+                  icon: Icons.tips_and_updates_outlined,
+                  title: item['title']?.toString() ?? 'Financial Advice',
+                  text: item['message']?.toString() ?? '',
+                  color: forest,
+                ),
+              ],
             ],
 
             if (recommendations.isNotEmpty) ...[

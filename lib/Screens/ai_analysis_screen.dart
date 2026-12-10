@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
@@ -13,7 +15,6 @@ class AIAnalysisScreen extends StatefulWidget {
 
   const AIAnalysisScreen({
     super.key,
-
     required this.name,
     required this.goal,
     required this.price,
@@ -28,37 +29,68 @@ class AIAnalysisScreen extends StatefulWidget {
 
 class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
   double progress = 0;
+  Timer? _progressTimer;
   String? errorMessage;
   bool loading = true;
+  bool _analysisStarted = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => startAnalysis());
+  }
 
-    startAnalysis();
+  @override
+  void dispose() {
+    _progressTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> startAnalysis() async {
+    if (!mounted || _analysisStarted) return;
+
+    _analysisStarted = true;
+    _progressTimer?.cancel();
+
     setState(() {
       loading = true;
       errorMessage = null;
-      progress = 0.2;
+      progress = 0;
+    });
+
+    _progressTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      setState(() {
+        progress = (progress + 0.1).clamp(0.0, 0.9);
+      });
     });
 
     try {
       final response = await ApiService.getFinancialAdvice();
       final advice = response['data'];
+
       if (advice is! Map) {
         throw const FormatException('Backend returned an invalid AI analysis');
       }
+
+      _progressTimer?.cancel();
+
       if (!mounted) return;
+
       setState(() => progress = 1);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
       if (!mounted) return;
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => DashboardScreen(
+          builder: (_) => DashboardScreen(
             name: widget.name,
             goal: widget.goal,
             price: widget.price,
@@ -70,11 +102,16 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
         ),
       );
     } catch (error) {
+      _progressTimer?.cancel();
+
       if (!mounted) return;
+
       setState(() {
         loading = false;
         errorMessage = error.toString().replaceFirst('Exception: ', '');
       });
+    } finally {
+      _analysisStarted = false;
     }
   }
 
@@ -121,7 +158,8 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF788D).withValues(alpha: 0.15),
+                          color: const Color(0xFFFF788D)
+                              .withValues(alpha: 0.15),
 
                           blurRadius: 30,
                         ),
@@ -213,9 +251,15 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
                         const SizedBox(height: 25),
 
-                        AnalysisItem(text: 'Income pattern', done: progress > .2),
+                        AnalysisItem(
+                          text: 'Income pattern',
+                          done: progress > .2,
+                        ),
 
-                        AnalysisItem(text: 'Spending habit', done: progress > .5),
+                        AnalysisItem(
+                          text: 'Spending habit',
+                          done: progress > .5,
+                        ),
 
                         AnalysisItem(
                           text: 'Goal feasibility',
@@ -224,7 +268,10 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
                         ),
                         if (errorMessage != null) ...[
                           const SizedBox(height: 8),
-                          Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+                          Text(
+                            errorMessage!,
+                            style: const TextStyle(color: Colors.red),
+                          ),
                           const SizedBox(height: 8),
                           ElevatedButton(
                             onPressed: loading ? null : startAnalysis,
