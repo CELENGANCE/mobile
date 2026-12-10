@@ -7,7 +7,7 @@ import '../widgets/celengance_header.dart';
 import 'ai_analysis_screen.dart';
 
 class FinancialProfileScreen extends StatefulWidget {
-  final String name;
+  final String name;  
   final String goal;
   final String price;
   final String duration;

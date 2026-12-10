@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -55,6 +56,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String? _aiGoalAnalysis;
   String? _aiError;
   List<String> _aiRecommendations = [];
+  List<Map<String, dynamic>> _aiAdvice = [];
+  Map<String, dynamic>? _aiAllocation;
+  Map<String, dynamic>? _financialHealth;
+  Map<String, dynamic>? _personality;
   Map<String, int>? _transactionSummary;
 
   String get name => widget.name;
@@ -101,19 +106,84 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
 
       final result = responseData['ai_insights'];
+      final advice = responseData['advice'];
+      final allocation = responseData['ai_allocation'];
+      final aiError = responseData['ai_error']?.toString();
+      Map<String, dynamic>? aiResult;
+      String? plainSummary;
+      if (result is Map) {
+        aiResult = Map<String, dynamic>.from(result);
+      } else if (result is String && result.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(result);
+          if (decoded is Map) {
+            aiResult = Map<String, dynamic>.from(decoded);
+          } else {
+            plainSummary = result;
+          }
+        } on FormatException {
+          plainSummary = result;
+        }
+      }
+
+      Map<String, dynamic>? health;
+      Map<String, dynamic>? personality;
+      final additionalErrors = <String>[];
+      if (aiError != null && aiError.isNotEmpty) {
+        additionalErrors.add('AI recommendation: $aiError');
+      }
+
+      try {
+        final healthResponse = await ApiService.getFinancialHealth();
+        if (healthResponse['data'] is Map) {
+          health = Map<String, dynamic>.from(healthResponse['data'] as Map);
+        }
+      } catch (error) {
+        additionalErrors.add(
+          'Financial health: ${error.toString().replaceFirst('Exception: ', '')}',
+        );
+      }
+
+      try {
+        final personalityResponse = await ApiService.getPersonalityAnalysis();
+        if (personalityResponse['data'] is Map) {
+          personality = Map<String, dynamic>.from(
+            personalityResponse['data'] as Map,
+          );
+        }
+      } catch (error) {
+        additionalErrors.add(
+          'Personality: ${error.toString().replaceFirst('Exception: ', '')}',
+        );
+      }
+
       if (!mounted) return;
 
       setState(() {
-        if (result is Map) {
-          _aiSummary = result['summary']?.toString();
-          _aiGoalAnalysis = result['goal_analysis']?.toString();
-          final recs = result['recommendations'];
+        _aiError = additionalErrors.isEmpty
+            ? null
+            : additionalErrors.join('\n');
+        if (aiResult != null) {
+          _aiSummary = aiResult['summary']?.toString();
+          _aiGoalAnalysis = aiResult['goal_analysis']?.toString();
+          final recs = aiResult['recommendations'];
           if (recs is List) {
             _aiRecommendations = recs.map((item) => item.toString()).toList();
           }
-        } else if (result is String) {
-          _aiSummary = result;
+        } else if (plainSummary != null) {
+          _aiSummary = plainSummary;
         }
+        if (advice is List) {
+          _aiAdvice = advice
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList();
+        }
+        if (allocation is Map) {
+          _aiAllocation = Map<String, dynamic>.from(allocation);
+        }
+        _financialHealth = health;
+        _personality = personality;
       });
     } catch (e) {
       if (!mounted) return;
@@ -136,6 +206,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         : (widget.name.isNotEmpty ? widget.name : 'Amril');
 
     final transactions = ref.watch(transactionsProvider);
+    ref.listen(transactionsProvider, (previous, next) {
+      if (!widget.localDemo && previous != null && previous != next) {
+        _loadTransactionSummary();
+        _loadAiAnalysis();
+      }
+    });
     final transactionIncome = transactions
         .where((item) => item.type == 'income')
         .fold<int>(0, (sum, item) => sum + item.amount);
@@ -236,6 +312,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 summary: _aiSummary,
                 goalAnalysis: _aiGoalAnalysis,
                 recommendations: _aiRecommendations,
+                advice: _aiAdvice,
+                allocation: _aiAllocation,
+                financialHealth: _financialHealth,
+                personality: _personality,
+                isDemo: widget.localDemo,
                 isLoading: _isAiLoading,
                 error: _aiError,
                 onRefresh: _loadAiAnalysis,
@@ -578,6 +659,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   // WIDGET: FINANCIAL HEALTH SCORE PILL CARD
   // ==================================================================
   Widget _buildHealthScoreCard(Color forest) {
+    final score = num.tryParse(_financialHealth?['score']?.toString() ?? '');
+    final category = _financialHealth?['category']?.toString();
+    final scoreLabel = score?.round().toString() ?? '--';
+    final statusLabel =
+        category ??
+        (widget.localDemo
+            ? 'Demo'
+            : _isAiLoading
+            ? 'Loading'
+            : 'Unavailable');
+
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -659,9 +751,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 width: 1.0,
               ),
             ),
-            child: const Text(
-              'Excellent',
-              style: TextStyle(
+            child: Text(
+              statusLabel,
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -673,9 +765,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
           const SizedBox(width: 8),
 
-          // Score Number 82
+          // Financial health score from the backend.
           Text(
-            '82',
+            scoreLabel,
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 22,
@@ -693,6 +785,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   // WIDGET: AI RECOMMENDATION CARD
   // ==================================================================
   Widget _buildAiRecommendationCard() {
+    final firstAdvice = _aiAdvice.isNotEmpty ? _aiAdvice.first : null;
+    final recommendationTitle = _aiRecommendations.isNotEmpty
+        ? _aiRecommendations.first
+        : firstAdvice?['title']?.toString();
+    final recommendationBody = _aiRecommendations.length > 1
+        ? _aiRecommendations[1]
+        : firstAdvice?['message']?.toString();
+    final recommendation =
+        recommendationTitle ??
+        (widget.localDemo
+            ? 'Login untuk mendapatkan rekomendasi AI'
+            : _isAiLoading
+            ? 'AI sedang menganalisis keuanganmu...'
+            : _aiError != null
+            ? 'Rekomendasi belum tersedia'
+            : 'Belum ada rekomendasi keuangan');
+    final detail =
+        recommendationBody ??
+        (widget.localDemo
+            ? 'Mode Demo tidak terhubung ke backend AI.'
+            : _aiError ??
+                  _aiSummary ??
+                  'Insight akan diperbarui otomatis dari data keuanganmu.');
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -726,9 +842,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'AI Recommendation',
-                style: TextStyle(
+              Text(
+                _aiRecommendations.isNotEmpty
+                    ? 'AI Recommendation'
+                    : 'Financial Recommendation',
+                style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -742,9 +860,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const SizedBox(height: 8),
 
           // Title
-          const Text(
-            'Your spending on food increased 12% this month',
-            style: TextStyle(
+          Text(
+            recommendation,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -760,10 +880,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Try reducing dining expenses to reach your goals faster',
-                  style: TextStyle(
+                  detail,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -1641,6 +1763,11 @@ class _AiInsightTab extends StatelessWidget {
   final String? summary;
   final String? goalAnalysis;
   final List<String> recommendations;
+  final List<Map<String, dynamic>> advice;
+  final Map<String, dynamic>? allocation;
+  final Map<String, dynamic>? financialHealth;
+  final Map<String, dynamic>? personality;
+  final bool isDemo;
   final bool isLoading;
   final String? error;
   final VoidCallback onRefresh;
@@ -1650,6 +1777,11 @@ class _AiInsightTab extends StatelessWidget {
     required this.summary,
     required this.goalAnalysis,
     required this.recommendations,
+    required this.advice,
+    required this.allocation,
+    required this.financialHealth,
+    required this.personality,
+    required this.isDemo,
     required this.isLoading,
     required this.error,
     required this.onRefresh,
@@ -1691,17 +1823,33 @@ class _AiInsightTab extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const FinanceChatScreen(),
-                ),
-              );
-            },
+            onPressed: isDemo
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FinanceChatScreen(),
+                      ),
+                    );
+                  },
             icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: const Text('Ask Finance Assistant'),
+            label: Text(
+              isDemo
+                  ? 'Login to use Finance Assistant'
+                  : 'Ask Finance Assistant',
+            ),
           ),
+          if (isDemo) ...[
+            const SizedBox(height: 12),
+            const _AiStatusNotice(
+              message: 'Kamu sedang memakai mode Demo. Login dengan akun agar insight dan chat AI terhubung ke backend.',
+            ),
+          ],
+          if (!isDemo && error != null) ...[
+            const SizedBox(height: 12),
+            _AiStatusNotice(message: error!),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(20),
@@ -1729,7 +1877,12 @@ class _AiInsightTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  summary ?? 'Your financial health score is 82 (Excellent). You are saving 33% of your income consistently toward your goals.',
+                  summary ??
+                      (isDemo
+                          ? 'Insight AI tidak tersedia di mode Demo.'
+                          : isLoading
+                          ? 'Memuat insight keuangan...'
+                          : 'Belum ada insight AI. Coba muat ulang.'),
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
@@ -1779,6 +1932,216 @@ class _AiInsightTab extends StatelessWidget {
               ),
             ),
           ],
+          if (allocation != null) ...[
+            const SizedBox(height: 16),
+            _SimpleInfoCard(
+              title: 'Monthly Allocation',
+              icon: Icons.pie_chart_outline_rounded,
+              children: [
+                _AllocationRow(label: 'Needs', value: allocation!['needs']),
+                _AllocationRow(label: 'Savings', value: allocation!['savings']),
+                _AllocationRow(label: 'Invest', value: allocation!['invest']),
+              ],
+            ),
+          ],
+          if (financialHealth != null) ...[
+            const SizedBox(height: 16),
+            _SimpleInfoCard(
+              title: 'Financial Health',
+              icon: Icons.health_and_safety_outlined,
+              children: [
+                Text(
+                  '${financialHealth!['category'] ?? '-'} - '
+                  'Score ${financialHealth!['score'] ?? '-'}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: forest,
+                  ),
+                ),
+                if (goalAnalysis != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    goalAnalysis!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: Color(0xFF526259),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          if (personality != null) ...[
+            const SizedBox(height: 16),
+            _SimpleInfoCard(
+              title: 'Financial Personality',
+              icon: Icons.psychology_alt_outlined,
+              children: [
+                Text(
+                  '${personality!['personality'] ?? '-'} '
+                  '(${personality!['score'] ?? '-'})',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: forest,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  personality!['insight']?.toString() ??
+                      'Belum ada insight kepribadian keuangan.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Color(0xFF526259),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (advice.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text(
+              'Advice',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: forest,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...advice.map((item) {
+              final title = item['title']?.toString();
+              final message = item['message']?.toString();
+              if (title == null && message == null) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _SimpleInfoCard(
+                  title: title ?? 'Financial Advice',
+                  icon: Icons.tips_and_updates_outlined,
+                  children: [
+                    Text(
+                      message ?? '',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: Color(0xFF526259),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SimpleInfoCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _SimpleInfoCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5EAE6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: const Color(0xFF0B2B16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0B2B16),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _AiStatusNotice extends StatelessWidget {
+  final String message;
+
+  const _AiStatusNotice({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF6E5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF0D89F)),
+      ),
+      child: Text(
+        message,
+        style: const TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          color: Color(0xFF70541B),
+        ),
+      ),
+    );
+  }
+}
+
+class _AllocationRow extends StatelessWidget {
+  final String label;
+  final dynamic value;
+
+  const _AllocationRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final allocation = value is Map
+        ? Map<String, dynamic>.from(value as Map)
+        : <String, dynamic>{};
+    final percentage = allocation['percentage'] ?? 0;
+    final amount = num.tryParse(allocation['amount']?.toString() ?? '') ?? 0;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(
+            '$percentage%  -  Rp ${amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2)}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );

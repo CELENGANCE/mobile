@@ -271,6 +271,14 @@ class ApiService {
     return _request('GET', '/ai/advice');
   }
 
+  static Future<Map<String, dynamic>> getFinancialHealth() {
+    return _request('GET', '/ai/financial-health');
+  }
+
+  static Future<Map<String, dynamic>> getPersonalityAnalysis() {
+    return _request('GET', '/ai/personality');
+  }
+
   static Future<String> chatWithFinanceAssistant(String message) async {
     final response = await _request(
       'POST',
@@ -287,10 +295,7 @@ class ApiService {
     final response = await _request(
       'POST',
       '/ai/receipt',
-      body: {
-        'image_base64': imageBase64,
-        'mime_type': mimeType,
-      },
+      body: {'image_base64': imageBase64, 'mime_type': mimeType},
     );
     final data = response['data'];
     if (data is! Map) return const {};
