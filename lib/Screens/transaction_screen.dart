@@ -1,3 +1,8 @@
+import 'dart:ui';
+
+import '../theme/app_background.dart';
+import '../theme/app_colors.dart';
+
 import 'dart:convert';
 
 import 'package:camera/camera.dart';
@@ -12,9 +17,9 @@ import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../widgets/celengance_header.dart';
 
-const _forest = Color(0xFF123B27);
-const _muted = Color(0xFF7E8B82);
-const _line = Color(0xFFE4EAE5);
+const _forest = AppColors.primary;
+const _muted = Color(0xFF68756D);
+const _line = AppColors.border;
 
 class TransactionScreen extends ConsumerStatefulWidget {
   final String name;
@@ -229,7 +234,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       final capturedImage = await showDialog<XFile>(
         context: sheetContext,
         builder: (cameraContext) => AlertDialog(
-          title: const Text('Ambil foto struk'),
+          title: const Text('Capture Receipt'),
           content: SizedBox(
             width: 560,
             child: AspectRatio(
@@ -240,7 +245,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(cameraContext),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
             FilledButton.icon(
               onPressed: () async {
@@ -252,12 +257,12 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 } catch (error) {
                   if (!cameraContext.mounted) return;
                   ScaffoldMessenger.of(cameraContext).showSnackBar(
-                    SnackBar(content: Text('Gagal mengambil foto: $error')),
+                    SnackBar(content: Text('Failed to capture photo: $error')),
                   );
                 }
               },
               icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('Ambil foto'),
+              label: const Text('Take Photo'),
             ),
           ],
         ),
@@ -280,7 +285,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       ScaffoldMessenger.of(sheetContext).showSnackBar(
         SnackBar(
           content: Text(
-            'Kamera tidak dapat dibuka: ${error.toString().replaceFirst('Exception: ', '')}',
+            'Unable to access camera: ${error.toString().replaceFirst('Exception: ', '')}',
           ),
         ),
       );
@@ -290,10 +295,154 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     }
   }
 
+  Widget _receiptScannerCard({
+    required Widget actions,
+    required bool isScanning,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF3EA),
+        borderRadius: BorderRadius.circular(18),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+
+                decoration: BoxDecoration(
+                  color: AppColors.mint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.emerald,
+                  size: 19,
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              const Expanded(
+                child: Text(
+                  'AI Receipt Scanner',
+
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            kIsWeb
+                ? 'Capture or upload your receipt. AI will help fill in your transaction details.'
+                : 'Scan or upload your receipt. Text is recognized on your device, and AI suggests transaction details for review.',
+
+            style: const TextStyle(fontSize: 11, height: 1.5, color: _muted),
+          ),
+
+          const SizedBox(height: 14),
+
+          actions,
+
+          if (isScanning) ...[
+            const SizedBox(height: 14),
+
+            const LinearProgressIndicator(
+              minHeight: 4,
+              color: AppColors.emerald,
+              backgroundColor: AppColors.mint,
+            ),
+
+            const SizedBox(height: 8),
+
+            const Center(
+              child: Text(
+                'Processing receipt...',
+
+                style: TextStyle(fontSize: 11, color: AppColors.emerald),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _typeSelector(
+    String type,
+    ValueChanged<String> onChanged, {
+    bool enabled = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Transaction Type',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<String>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(
+              value: 'Income',
+              label: Text('Income'),
+              icon: Icon(Icons.south_west_rounded, size: 16),
+            ),
+            ButtonSegment(
+              value: 'Expenses',
+              label: Text('Expenses'),
+              icon: Icon(Icons.north_east_rounded, size: 16),
+            ),
+          ],
+          selected: {type},
+          onSelectionChanged: enabled
+              ? (values) => onChanged(values.first)
+              : null,
+          style: ButtonStyle(
+            textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? (type == 'Income' ? AppColors.mint : AppColors.softPink)
+                  : AppColors.surface,
+            ),
+            side: const WidgetStatePropertyAll(
+              BorderSide(color: AppColors.border),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _showAddTransaction() async {
     var category = _categories[1];
     var type = _transactionTypes[1];
     var isScanningReceipt = false;
+    var isSaving = false;
     Uint8List? receiptPreview;
     _nameController.clear();
     _amountController.clear();
@@ -310,8 +459,8 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
               decoration: const BoxDecoration(
-                color: Color(0xFFF8FAF8),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -322,7 +471,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                       width: 34,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD4DDD6),
+                        color: AppColors.border,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -349,7 +498,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Record a new transaction',
+                              'Add Transaction',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -358,7 +507,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                             ),
                             SizedBox(height: 3),
                             Text(
-                              'Add your income or expenses to keep track of your finances',
+                              'Record your income and expenses to stay on track.',
                               style: TextStyle(fontSize: 10.5, color: _muted),
                             ),
                           ],
@@ -366,96 +515,108 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: isScanningReceipt
-                              ? null
-                              : () => kIsWeb
-                                    ? _captureWebReceipt(
-                                        sheetContext: context,
-                                        updatePreview: (bytes) => setSheetState(
-                                          () => receiptPreview = bytes,
+                  const SizedBox(height: 20),
+                  _receiptScannerCard(
+                    isScanning: isScanningReceipt,
+                    actions: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isScanningReceipt || isSaving
+                                ? null
+                                : () => kIsWeb
+                                      ? _captureWebReceipt(
+                                          sheetContext: context,
+                                          updatePreview: (bytes) =>
+                                              setSheetState(
+                                                () => receiptPreview = bytes,
+                                              ),
+                                          updateCategory: (value) =>
+                                              setSheetState(
+                                                () => category = value,
+                                              ),
+                                          updateLoading: (value) =>
+                                              setSheetState(
+                                                () => isScanningReceipt = value,
+                                              ),
+                                        )
+                                      : _pickReceipt(
+                                          ImageSource.camera,
+                                          sheetContext: context,
+                                          updatePreview: (bytes) =>
+                                              setSheetState(
+                                                () => receiptPreview = bytes,
+                                              ),
+                                          updateCategory: (value) =>
+                                              setSheetState(
+                                                () => category = value,
+                                              ),
+                                          updateLoading: (value) =>
+                                              setSheetState(
+                                                () => isScanningReceipt = value,
+                                              ),
                                         ),
-                                        updateCategory: (value) =>
-                                            setSheetState(
-                                              () => category = value,
-                                            ),
-                                        updateLoading: (value) => setSheetState(
-                                          () => isScanningReceipt = value,
-                                        ),
-                                      )
-                                    : _pickReceipt(
-                                        ImageSource.camera,
-                                        sheetContext: context,
-                                        updatePreview: (bytes) => setSheetState(
-                                          () => receiptPreview = bytes,
-                                        ),
-                                        updateCategory: (value) =>
-                                            setSheetState(
-                                              () => category = value,
-                                            ),
-                                        updateLoading: (value) => setSheetState(
-                                          () => isScanningReceipt = value,
-                                        ),
-                                      ),
-                          icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                          label: const Text('Ambil foto'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _forest,
-                            minimumSize: const Size(0, 46),
-                            side: const BorderSide(color: Color(0xFFC9D8CE)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                            icon: const Icon(
+                              Icons.camera_alt_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Take Photo'),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: _forest,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: const TextStyle(fontSize: 11),
+                              minimumSize: const Size(0, 46),
+                              side: BorderSide.none,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: isScanningReceipt
-                              ? null
-                              : () => _pickReceipt(
-                                  ImageSource.gallery,
-                                  sheetContext: context,
-                                  updatePreview: (bytes) => setSheetState(
-                                    () => receiptPreview = bytes,
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isScanningReceipt || isSaving
+                                ? null
+                                : () => _pickReceipt(
+                                    ImageSource.gallery,
+                                    sheetContext: context,
+                                    updatePreview: (bytes) => setSheetState(
+                                      () => receiptPreview = bytes,
+                                    ),
+                                    updateCategory: (value) =>
+                                        setSheetState(() => category = value),
+                                    updateLoading: (value) => setSheetState(
+                                      () => isScanningReceipt = value,
+                                    ),
                                   ),
-                                  updateCategory: (value) =>
-                                      setSheetState(() => category = value),
-                                  updateLoading: (value) => setSheetState(
-                                    () => isScanningReceipt = value,
-                                  ),
-                                ),
-                          icon: const Icon(
-                            Icons.folder_open_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Pilih file'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _forest,
-                            minimumSize: const Size(0, 46),
-                            side: const BorderSide(color: Color(0xFFC9D8CE)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                            icon: const Icon(
+                              Icons.folder_open_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Upload Receipt'),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: _forest,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: const TextStyle(fontSize: 11),
+                              minimumSize: const Size(0, 46),
+                              side: BorderSide.none,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    kIsWeb
-                        ? 'Ambil foto atau pilih gambar struk. AI akan membantu mengisi detail transaksi secara otomatis.'
-                        : 'Scan struk atau pilih gambar. Teks struk dibaca di perangkat, lalu AI menyarankan detail untuk diperiksa sebelum disimpan.',
-                    style: const TextStyle(fontSize: 10, color: _muted),
-                    textAlign: TextAlign.center,
-                  ),
+                  const SizedBox(height: 8),
                   if (receiptPreview != null) ...[
                     const SizedBox(height: 10),
                     ClipRRect(
@@ -471,6 +632,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _nameController,
+                    enabled: !isSaving && !isScanningReceipt,
                     decoration: _fieldDecoration(
                       'Transaction Name',
                       hint: 'Example: Lunch',
@@ -480,6 +642,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                   const SizedBox(height: 11),
                   TextField(
                     controller: _amountController,
+                    enabled: !isSaving && !isScanningReceipt,
                     keyboardType: TextInputType.number,
                     decoration: _fieldDecoration(
                       'Amount',
@@ -488,23 +651,14 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                     ),
                   ),
                   const SizedBox(height: 11),
-                  DropdownButtonFormField<String>(
-                    initialValue: type,
-                    decoration: _fieldDecoration(
-                      'Transaction Type',
-                      icon: Icons.swap_vert_rounded,
-                    ),
-                    items: _transactionTypes
-                        .map(
-                          (item) =>
-                              DropdownMenuItem(value: item, child: Text(item)),
-                        )
-                        .toList(),
-                    onChanged: (value) =>
-                        setSheetState(() => type = value ?? type),
+                  _typeSelector(
+                    type,
+                    (value) => setSheetState(() => type = value),
+                    enabled: !isSaving && !isScanningReceipt,
                   ),
                   const SizedBox(height: 11),
                   DropdownButtonFormField<String>(
+                    key: ValueKey(category),
                     initialValue: category,
                     decoration: _fieldDecoration(
                       'Category',
@@ -517,68 +671,89 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                               DropdownMenuItem(value: item, child: Text(item)),
                         )
                         .toList(),
-                    onChanged: (value) =>
-                        setSheetState(() => category = value ?? category),
+                    onChanged: isSaving || isScanningReceipt
+                        ? null
+                        : (value) =>
+                              setSheetState(() => category = value ?? category),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () async {
-                      final amount = int.tryParse(
-                        _amountController.text
-                            .replaceAll('.', '')
-                            .replaceAll(',', ''),
-                      );
-                      if (_nameController.text.trim().isEmpty ||
-                          amount == null ||
-                          amount <= 0) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Please fill in the transaction name and amount correctly.',
-                            ),
-                          ),
-                        );
-                        return;
-                      }
-                      try {
-                        await ref
-                            .read(transactionsProvider.notifier)
-                            .addTransaction(
-                              name: _nameController.text.trim(),
-                              amount: amount,
-                              category: category,
-                              type: type == 'Income' ? 'income' : 'expense',
+                    onPressed: isSaving || isScanningReceipt
+                        ? null
+                        : () async {
+                            if (isSaving || isScanningReceipt) return;
+                            final amount = int.tryParse(
+                              _amountController.text
+                                  .replaceAll('.', '')
+                                  .replaceAll(',', ''),
                             );
-                        await NotificationService.instance.add(
-                          title: type == 'Income'
-                              ? 'Pemasukan berhasil dicatat'
-                              : 'Pengeluaran berhasil dicatat',
-                          body: type == 'Income'
-                              ? 'Pemasukan sebesar Rp${_formatRupiah(amount)} berhasil ditambahkan ke akun Anda.'
-                              : 'Transaksi sebesar Rp${_formatRupiah(amount)} untuk kategori $category berhasil dicatat.',
-                          category: 'Transaksi',
-                          action: 'transactions',
-                        );
-                        if (!mounted) return;
-                        if (context.mounted) Navigator.pop(context, true);
-                      } catch (error) {
-                        await NotificationService.instance.add(
-                          title: 'Transaksi gagal',
-                          body: 'Transaksi tidak berhasil diproses. Silakan periksa kembali data transaksi Anda.',
-                          category: 'Transaksi',
-                          action: 'transactions',
-                        );
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              error.toString().replaceFirst('Exception: ', ''),
-                            ),
-                          ),
-                        );
-                      }
-                    },
+                            if (_nameController.text.trim().isEmpty ||
+                                amount == null ||
+                                amount <= 0) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Please fill in the transaction name and amount correctly.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            setSheetState(() => isSaving = true);
+                            final savedType = type;
+                            final savedCategory = category;
+                            try {
+                              await ref
+                                  .read(transactionsProvider.notifier)
+                                  .addTransaction(
+                                    name: _nameController.text.trim(),
+                                    amount: amount,
+                                    category: savedCategory,
+                                    type: savedType == 'Income'
+                                        ? 'income'
+                                        : 'expense',
+                                  );
+                            } catch (error) {
+                              if (context.mounted) {
+                                setSheetState(() => isSaving = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Unable to confirm the transaction. Check your records before trying again.',
+                                    ),
+                                  ),
+                                );
+                              }
+                              try {
+                                await NotificationService.instance.add(
+                                  title: 'Transaction not confirmed',
+                                  body: 'Please check your transaction records before trying again.',
+                                  category: 'Transaksi',
+                                  action: 'transactions',
+                                );
+                              } catch (error) {
+                                debugPrint('Notification failed: $error');
+                              }
+                              return;
+                            }
+                            try {
+                              await NotificationService.instance.add(
+                                title: savedType == 'Income'
+                                    ? 'Income recorded'
+                                    : 'Expense recorded',
+                                body:
+                                    'Rp${_formatRupiah(amount)} recorded for $savedCategory.',
+                                category: 'Transaksi',
+                                action: 'transactions',
+                              );
+                            } catch (error) {
+                              debugPrint('Notification failed: $error');
+                            }
+                            if (mounted && context.mounted) {
+                              Navigator.pop(context, true);
+                            }
+                          },
                     style: FilledButton.styleFrom(
                       backgroundColor: _forest,
                       foregroundColor: Colors.white,
@@ -589,20 +764,36 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.check_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text(
-                          'Save Transaction',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                    child: isSaving
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.emerald,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Text('Saving transaction...'),
+                            ],
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.check_rounded, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Save Transaction',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ),
@@ -633,8 +824,8 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAF8),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -657,12 +848,12 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFEEF2),
+                        color: AppColors.softPink,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
                         Icons.edit_outlined,
-                        color: Color(0xFFC65C70),
+                        color: Color.fromARGB(255, 191, 212, 189),
                         size: 21,
                       ),
                     ),
@@ -674,9 +865,10 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                           Text(
                             'Edit Transaction',
                             style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: _forest,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                              letterSpacing: -0.5,
                             ),
                           ),
                           SizedBox(height: 3),
@@ -707,24 +899,14 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                   ),
                 ),
                 const SizedBox(height: 11),
-                DropdownButtonFormField<String>(
-                  initialValue: type,
-                  decoration: _fieldDecoration(
-                    'Transaction Type',
-                    icon: Icons.swap_vert_rounded,
-                  ),
-                  items: _transactionTypes
-                      .map(
-                        (item) =>
-                            DropdownMenuItem(value: item, child: Text(item)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setSheetState(() => type = value ?? type),
+                _typeSelector(
+                  type,
+                  (value) => setSheetState(() => type = value),
                 ),
                 const SizedBox(height: 11),
                 DropdownButtonFormField<String>(
-                  initialValue: category,
+                  key: ValueKey(_selectedCategory),
+                  initialValue: _selectedCategory,
                   decoration: _fieldDecoration(
                     'Category',
                     icon: Icons.category_outlined,
@@ -822,7 +1004,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
         contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -855,7 +1037,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           ],
         ),
         content: const Text(
-          'This transaction will be permanently removed from your records.',
+          'Are you sure you want to delete this transaction? This action cannot be undone.',
           style: TextStyle(fontSize: 11, height: 1.5, color: _muted),
         ),
         actions: [
@@ -873,12 +1055,12 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFC65C70),
+              backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: const Text(
@@ -907,6 +1089,91 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     }
   }
 
+  Widget _summaryCard({
+    required String title,
+    required int amount,
+    required String description,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A0C3C31),
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+
+      child: Row(
+        children: [
+          // VERTICAL ACCENT
+          Container(
+            width: 4,
+            height: 66,
+
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  title,
+
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+
+                  child: Text(
+                    'Rp${_formatRupiah(amount)}',
+
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                Text(
+                  description,
+
+                  style: const TextStyle(fontSize: 9, color: _muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _transactionTile(TransactionItem item) {
     final category = item.category;
     final isIncome = item.type == 'income';
@@ -914,77 +1181,70 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     final categoryColor = _categoryColor(category);
     final categoryIcon = _categoryIcon(category);
 
-    final amountColor = isIncome
-        ? const Color(0xFF2F8A5B)
-        : const Color(0xFFC65C70);
+    final amountColor = isIncome ? AppColors.emerald : const Color(0xFFC65C70);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.all(13),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 13, 4, 13),
+
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(16),
+
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A073B20),
-            blurRadius: 14,
-            offset: Offset(0, 5),
+            color: Color(0x080C3C31),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
+
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // CATEGORY ICON
           Container(
             width: 42,
             height: 42,
+
             decoration: BoxDecoration(
               color: categoryColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(categoryIcon, color: categoryColor, size: 19),
+
+            child: Icon(categoryIcon, color: categoryColor, size: 20),
           ),
 
           const SizedBox(width: 11),
 
+          // TRANSACTION NAME & CATEGORY
           Expanded(
+            flex: 3,
+
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+
               children: [
                 Text(
                   item.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF26372D),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
 
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: categoryColor.withValues(alpha: 0.09),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        category,
-                        style: TextStyle(
-                          fontSize: 7,
-                          color: categoryColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: const TextStyle(fontSize: 11, color: _muted),
                 ),
               ],
             ),
@@ -992,73 +1252,88 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
 
           const SizedBox(width: 8),
 
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                isIncome ? 'Income' : 'Expense',
-                style: TextStyle(
-                  fontSize: 7,
-                  color: amountColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+          // TRANSACTION AMOUNT
+          Flexible(
+            flex: 2,
 
-              const SizedBox(height: 3),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
 
-              Text(
+              child: Text(
                 '${isIncome ? '+' : '-'} Rp${_formatRupiah(item.amount)}',
-                maxLines: 1,
+
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                   color: amountColor,
-                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+
+          // EDIT & DELETE MENU
+          PopupMenuButton<String>(
+            tooltip: 'Transaction Options',
+
+            icon: const Icon(Icons.more_vert_rounded, color: _muted, size: 20),
+
+            color: Colors.white,
+            elevation: 4,
+
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+
+            onSelected: (value) {
+              if (value == 'edit') {
+                _showEditTransaction(item);
+              } else if (value == 'delete') {
+                _deleteTransaction(item.id);
+              }
+            },
+
+            itemBuilder: (context) => [
+              const PopupMenuItem<String>(
+                value: 'edit',
+
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+
+                    SizedBox(width: 10),
+
+                    Text(
+                      'Edit Transaction',
+                      style: TextStyle(fontSize: 12, color: AppColors.primary),
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 6),
+              const PopupMenuItem<String>(
+                value: 'delete',
 
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _showEditTransaction(item),
-                    child: Container(
-                      width: 27,
-                      height: 27,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F2EC),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.edit_outlined,
-                        size: 13,
-                        color: _forest,
-                      ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.error,
+                      size: 18,
                     ),
-                  ),
 
-                  const SizedBox(width: 5),
+                    SizedBox(width: 10),
 
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _deleteTransaction(item.id),
-                    child: Container(
-                      width: 27,
-                      height: 27,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEEF2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.delete_outline_rounded,
-                        size: 13,
-                        color: Color(0xFFC65C70),
-                      ),
+                    Text(
+                      'Delete Transaction',
+                      style: TextStyle(fontSize: 12, color: AppColors.error),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -1069,440 +1344,382 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final transactions = ref.watch(transactionsProvider);
+
+    final totalIncome = transactions
+        .where((item) => item.type == 'income')
+        .fold<int>(0, (sum, item) => sum + item.amount);
+
+    final totalExpense = transactions
+        .where((item) => item.type == 'expense')
+        .fold<int>(0, (sum, item) => sum + item.amount);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F4),
-      appBar: CelenganceHeader(
-        name: widget.name,
-        backgroundColor: const Color(0xFFE8EFEB),
-        action: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(13),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A073B20),
-                blurRadius: 10,
-                offset: Offset(0, 3),
+      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.65),
+
+                border: Border(
+                  bottom: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.4),
+                  ),
+                ),
               ),
-            ],
-          ),
-          child: const Icon(
-            Icons.receipt_long_outlined,
-            color: Color(0xFF738078),
-            size: 18,
+
+              child: CelenganceHeader(
+                name: widget.name,
+                backgroundColor: Colors.transparent,
+              ),
+            ),
           ),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _refreshTransactions,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-          children: [
-            const Text(
-              'Track and manage your finances',
-              style: TextStyle(fontSize: 12, color: _muted),
+
+      body: AppBackground(
+        child: RefreshIndicator(
+          onRefresh: _refreshTransactions,
+
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+
+            padding: EdgeInsets.fromLTRB(
+              20,
+              MediaQuery.paddingOf(context).top + 80,
+              20,
+              120,
             ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D073B20),
-                    blurRadius: 16,
-                    offset: Offset(0, 5),
+
+            children: [
+              const Text(
+                'Transactions',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                  letterSpacing: -0.6,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              const Text(
+                'Track and manage your finances.',
+                style: TextStyle(fontSize: 13, color: _muted, height: 1.5),
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _summaryCard(
+                      title: 'Total Income',
+                      amount: totalIncome,
+                      description: 'All recorded income',
+                      accent: AppColors.emerald,
+                    ),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: _summaryCard(
+                      title: 'Total Expenses',
+                      amount: totalExpense,
+                      description: 'All recorded expenses',
+                      accent: const Color(0xFFD75D7C),
+                    ),
                   ),
                 ],
               ),
-              child: Row(
+
+              const SizedBox(height: 18),
+              Row(
                 children: [
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F2EC),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFD9F3DF),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const Icon(
-                                  Icons.arrow_downward_rounded,
-                                  color: Color(0xFF3D8A5B),
-                                  size: 14,
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              const Text(
-                                'Income',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  color: _muted,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 9),
-
-                          Text(
-                            'Rp${_formatRupiah(ref.read(transactionsProvider.notifier).getTotalIncome())}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF1E7A48),
-                              fontWeight: FontWeight.w800,
-                            ),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x08073B20),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
                           ),
                         ],
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration:
+                            _fieldDecoration(
+                              'Search transactions',
+                              hint: 'Name or category',
+                              icon: Icons.search_rounded,
+                            ).copyWith(
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: true,
+                              fillColor: Colors.transparent,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 14,
+                              ),
+                            ),
                       ),
                     ),
                   ),
 
                   const SizedBox(width: 9),
 
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEEF2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFDDE5),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const Icon(
-                                  Icons.arrow_upward_rounded,
-                                  color: Color(0xFFF75D80),
-                                  size: 14,
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              const Text(
-                                'Expenses',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  color: _muted,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
+                  Container(
+                    width: 48,
+                    height: 48,
 
-                          const SizedBox(height: 9),
-
-                          Text(
-                            'Rp${_formatRupiah(ref.read(transactionsProvider.notifier).getTotalExpense())}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFFC65C70),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x08073B20),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
+                      color: AppColors.softPink,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      decoration:
-                          _fieldDecoration(
-                            'Search transactions',
-                            hint: 'Name or category',
-                            icon: Icons.search_rounded,
-                          ).copyWith(
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: true,
-                            fillColor: Colors.transparent,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 14,
-                            ),
-                          ),
-                    ),
-                  ),
-                ),
 
-                const SizedBox(width: 9),
+                    child: IconButton(
+                      onPressed: _showAddTransaction,
+                      tooltip: 'Add Transaction',
+                      padding: EdgeInsets.zero,
 
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _forest,
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x18073B20),
-                        blurRadius: 12,
-                        offset: Offset(0, 5),
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        color: AppColors.primary,
+                        size: 25,
                       ),
-                    ],
-                  ),
-                  child: IconButton(
-                    onPressed: _showAddTransaction,
-                    tooltip: 'Add Transaction',
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 23,
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x08073B20),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
                   ),
                 ],
               ),
-              child: DropdownButtonFormField<String>(
-                initialValue: _selectedCategory,
-                decoration: _fieldDecoration('Category').copyWith(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: true,
-                  fillColor: Colors.transparent,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 14,
-                  ),
-                ),
-                items: _categories
-                    .map(
-                      (item) => DropdownMenuItem(
-                        value: item,
-                        child: Text(
-                          item,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF526259),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) => setState(
-                  () => _selectedCategory = value ?? _selectedCategory,
-                ),
-              ),
-            ),
-            const SizedBox(height: 21),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recent Transactions',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: _forest,
-                        ),
-                      ),
-                      SizedBox(height: 3),
-                      Text(
-                        'Your recent financial activity',
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          color: Color(0xFF8A958E),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x08073B20),
-                        blurRadius: 8,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    '${_filteredTransactions.length} items',
-                    style: const TextStyle(
-                      fontSize: 8,
-                      color: _muted,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (_filteredTransactions.isEmpty)
+              const SizedBox(height: 10),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(19),
+                  borderRadius: BorderRadius.circular(15),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x08073B20),
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F2EC),
-                        borderRadius: BorderRadius.circular(21),
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                child: DropdownButtonFormField<String>(
+                  initialValue: _selectedCategory,
+                  decoration: _fieldDecoration('Category').copyWith(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: true,
+                    fillColor: Colors.transparent,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 14,
+                    ),
+                  ),
+                  items: _categories
+                      .map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(
+                            item,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF526259),
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const Icon(
-                            Icons.receipt_long_outlined,
-                            size: 24,
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) => setState(
+                    () => _selectedCategory = value ?? _selectedCategory,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 21),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Recent Transactions',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                             color: _forest,
                           ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    const Text(
-                      'No transactions yet',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF26372D),
-                      ),
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    const Text(
-                      'Record your income or expenses to start tracking your financial status',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.5,
-                        color: _muted,
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 43,
-                      child: FilledButton.icon(
-                        onPressed: _showAddTransaction,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _forest,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
                         ),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text(
-                          'Add Transaction',
+                        SizedBox(height: 3),
+                        Text(
+                          'Your recent financial activity',
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 8.5,
+                            color: Color(0xFF8A958E),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x08073B20),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      '${_filteredTransactions.length} items',
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: _muted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (_filteredTransactions.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(19),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x08073B20),
+                        blurRadius: 16,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F2EC),
+                          borderRadius: BorderRadius.circular(21),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 24,
+                              color: _forest,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      Text(
+                        transactions.isEmpty
+                            ? 'No transactions yet'
+                            : 'No transactions found',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 7),
+
+                      Text(
+                        transactions.isEmpty
+                            ? 'Record your income or expenses to start tracking your finances.'
+                            : 'Try a different keyword or category.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          color: _muted,
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 43,
+                        child: FilledButton.icon(
+                          onPressed: transactions.isEmpty
+                              ? _showAddTransaction
+                              : () {
+                                  setState(() {
+                                    _searchController.clear();
+                                    _selectedCategory = 'All Categories';
+                                  });
+                                },
+                          icon: Icon(
+                            transactions.isEmpty
+                                ? Icons.add_rounded
+                                : Icons.refresh_rounded,
+                            size: 18,
+                          ),
+
+                          label: Text(
+                            transactions.isEmpty
+                                ? 'Add Transaction'
+                                : 'Clear Filters',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ..._filteredTransactions.map((item) => _transactionTile(item)),
-          ],
+                    ],
+                  ),
+                )
+              else
+                ..._filteredTransactions.map((item) => _transactionTile(item)),
+            ],
+          ),
         ),
       ),
     );

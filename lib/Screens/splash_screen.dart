@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import 'login_screen.dart'; // Pastiin nama file login kamu bener
+import '../theme/app_background.dart';
+import '../theme/app_colors.dart';
+import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,6 +19,7 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+
   Timer? _timer;
 
   @override
@@ -39,9 +43,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    // Pindah ke Login Screen setelah 2.5 detik
+    // Navigate to the login screen after 2.5 seconds.
     _timer = Timer(const Duration(milliseconds: 2500), () {
       if (!mounted) return;
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginScreen()),
@@ -59,90 +64,43 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // 1. Radial Gradient Pink (Kanan Atas)
-          Positioned(
-            top: -100,
-            right: -100,
-            child: Container(
-              width: 360,
-              height: 360,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFFFC6D5).withValues(alpha: 0.45),
-              ),
-            ),
-          ),
+      backgroundColor: AppColors.background,
+      body: AppBackground(
+        child: SafeArea(
+          child: Center(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Temporary brand icon
+                    SvgPicture.asset(
+                      'assets/images/celengance_logo.svg',
+                      width: 100,
+                      height: 105,
+                      fit: BoxFit.contain,
+                    ),
 
-          // 2. Radial Gradient Ijo (Kiri Bawah)
-          Positioned(
-            bottom: -100,
-            left: -100,
-            child: Container(
-              width: 360,
-              height: 360,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFE8F2E9).withValues(alpha: 0.6),
-              ),
-            ),
-          ),
+                    const SizedBox(height: 12),
 
-          // 3. Konten Tengah (Logo Babi & Teks)
-          SafeArea(
-            child: Center(
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: ScaleTransition(
-                  scale: _scaleAnimation,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Lingkaran background logo babi
-                      Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFFFEEF2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFF788D)
-                                  .withValues(alpha: 0.15),
-                              blurRadius: 30,
-                            ),
-                          ],
-                        ),
-                        // Logo babi bawaan material (savings)
-                        child: const Icon(
-                          Icons.savings_rounded,
-                          size: 60,
-                          color: Color(0xFFFF788D),
-                        ),
+                    const Text(
+                      'Celengance',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                        color: AppColors.primary,
+                        letterSpacing: -0.3,
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // Teks Celengance font Inter
-                      const Text(
-                        'Celengance',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Inter',
-                          color: Color(0xFF0B2B16), // Ijo gelap sesuai tema
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

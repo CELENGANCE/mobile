@@ -1,7 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../Screens/notification_screen.dart';
 import '../services/notification_service.dart';
+import '../theme/app_colors.dart';
 
 class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
   final String name;
@@ -26,15 +30,19 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize => const Size.fromHeight(64);
 
   String get _initials {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'JD';
+
+    if (trimmed.isEmpty) return 'C';
+
     final parts = trimmed.split(RegExp(r'\s+'));
+
     if (parts.length >= 2) {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
     }
+
     return trimmed.length >= 2
         ? trimmed.substring(0, 2).toUpperCase()
         : trimmed.toUpperCase();
@@ -42,195 +50,177 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    const forest = Color(0xFF0B2B16);
-
     return Container(
       color: backgroundColor,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              // ======================================================
-              // HAMBURGER BUTTON (Secondary Button in Figma)
-              // ======================================================
-              if (showMenu)
-                GestureDetector(
-                  onTap:
-                      onMenuTap ??
-                      () {
-                        if (Scaffold.of(context).hasDrawer) {
-                          Scaffold.of(context).openDrawer();
-                        }
-                      },
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    color: Colors.transparent,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 22,
-                          height: 3.4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A1A),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        const SizedBox(height: 3.4),
-                        Container(
-                          width: 22,
-                          height: 3.4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A1A),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        const SizedBox(height: 3.4),
-                        Container(
-                          width: 22,
-                          height: 3.4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A1A),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                      ],
+
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+
+          child: SizedBox(
+            height: 64,
+
+            child: Row(
+              children: [
+                // MENU
+                if (showMenu) ...[
+                  IconButton(
+                    tooltip: 'Menu',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 44,
+                    ),
+                    onPressed:
+                        onMenuTap ??
+                        () {
+                          final scaffold = Scaffold.maybeOf(context);
+
+                          if (scaffold?.hasDrawer == true) {
+                            scaffold!.openDrawer();
+                          }
+                        },
+                    icon: const Icon(
+                      Icons.menu_rounded,
+                      color: AppColors.primary,
+                      size: 25,
                     ),
                   ),
-                )
-              else
-                const SizedBox(width: 32),
 
-              // ======================================================
-              // BRAND LOGO (Centered)
-              // ======================================================
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: forest,
-                        shape: BoxShape.circle,
+                  const SizedBox(width: 8),
+                ],
+
+                // OFFICIAL BRAND LOGO
+                Expanded(
+                  child: Row(
+                    children: [
+                      SvgPicture.asset(
+                        'assets/images/celengance_icon.svg',
+                        width: 30,
+                        height: 30,
+                        fit: BoxFit.contain,
                       ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        '✦',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          height: 1.0,
+
+                      const SizedBox(width: 8),
+
+                      const Flexible(
+                        child: Text(
+                          'Celengance',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                            letterSpacing: -0.4,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Celengance',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: forest,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
 
-              // ======================================================
-              // BELL & AVATAR
-              // ======================================================
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (action != null) ...[action!, const SizedBox(width: 8)],
-                  if (showBell) ...[
-                    GestureDetector(
-                      onTap:
-                          onBellTap ??
-                          () => Navigator.of(context).push(
+                // OPTIONAL ACTION
+                if (action != null) ...[action!, const SizedBox(width: 4)],
+
+                // NOTIFICATION
+                if (showBell) ...[
+                  IconButton(
+                    tooltip: 'Notifications',
+                    onPressed:
+                        onBellTap ??
+                        () {
+                          Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const NotificationScreen(),
                             ),
-                          ),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable:
-                            NotificationService.instance.unreadCount,
-                        builder: (context, unreadCount, _) => SizedBox(
+                          );
+                        },
+
+                    icon: ValueListenableBuilder<int>(
+                      valueListenable: NotificationService.instance.unreadCount,
+
+                      builder: (context, unreadCount, _) {
+                        return SizedBox(
                           width: 28,
                           height: 28,
+
                           child: Stack(
+                            alignment: Alignment.center,
                             children: [
-                              const Align(
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.notifications_none_rounded,
-                                  size: 24,
-                                  color: Color(0xFF888888),
-                                ),
+                              const Icon(
+                                Icons.notifications_none_rounded,
+                                size: 25,
+                                color: AppColors.primary,
                               ),
+
                               if (unreadCount > 0)
                                 Positioned(
                                   top: 1,
                                   right: 1,
+
                                   child: Container(
-                                    width: 10,
-                                    height: 10,
+                                    width: 9,
+                                    height: 9,
+
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFF788D),
+                                      color: AppColors.pink,
                                       shape: BoxShape.circle,
+
                                       border: Border.all(
                                         color: Colors.white,
-                                        width: 1,
+                                        width: 1.2,
                                       ),
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                        ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(width: 4),
+                ],
+
+                // PROFILE AVATAR
+                GestureDetector(
+                  onTap: onAvatarTap,
+
+                  child: Container(
+                    width: 38,
+                    height: 38,
+
+                    decoration: BoxDecoration(
+                      color: AppColors.softPink.withValues(alpha: 0.35),
+
+                      shape: BoxShape.circle,
+
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.15),
+                        width: 1,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                  ],
 
-                  GestureDetector(
-                    onTap: onAvatarTap,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF1A1A1A),
-                          width: 1.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _initials,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1A1A1A),
-                        ),
+                    alignment: Alignment.center,
+
+                    child: Text(
+                      _initials,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -238,48 +228,100 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+// ======================================================
+// SLIVER HEADER
+// ======================================================
+
 class CelenganceSliverHeader extends StatelessWidget {
   final String name;
   final Color backgroundColor;
+  final VoidCallback? onAvatarTap;
 
   const CelenganceSliverHeader({
     super.key,
     required this.name,
     this.backgroundColor = Colors.transparent,
+    this.onAvatarTap,
   });
 
   @override
-  Widget build(BuildContext context) => SliverPersistentHeader(
-    pinned: true,
-    delegate: _CelenganceHeaderDelegate(name, backgroundColor),
-  );
+  Widget build(BuildContext context) {
+    final topPadding = MediaQuery.paddingOf(context).top;
+
+    return SliverPersistentHeader(
+      pinned: true,
+
+      delegate: _CelenganceHeaderDelegate(
+        name: name,
+        backgroundColor: backgroundColor,
+        topPadding: topPadding,
+        onAvatarTap: onAvatarTap,
+      ),
+    );
+  }
 }
 
 class _CelenganceHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String name;
   final Color backgroundColor;
+  final double topPadding;
+  final VoidCallback? onAvatarTap;
 
-  const _CelenganceHeaderDelegate(this.name, this.backgroundColor);
+  const _CelenganceHeaderDelegate({
+    required this.name,
+    required this.backgroundColor,
+    required this.topPadding,
+    this.onAvatarTap,
+  });
 
   @override
-  double get minExtent => 64;
+  double get minExtent => 64 + topPadding;
 
   @override
-  double get maxExtent => 64;
+  double get maxExtent => 64 + topPadding;
 
   @override
   Widget build(
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) => CelenganceHeader(
-    name: name,
-    showMenu: false,
-    backgroundColor: backgroundColor,
-  );
+  ) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.80),
+
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.40),
+                width: 1,
+              ),
+            ),
+          ),
+
+          child: Material(
+            color: Colors.transparent,
+
+            child: CelenganceHeader(
+              name: name,
+              showMenu: false,
+              backgroundColor: Colors.transparent,
+              onAvatarTap: onAvatarTap,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
-  bool shouldRebuild(_CelenganceHeaderDelegate oldDelegate) =>
-      name != oldDelegate.name ||
-      backgroundColor != oldDelegate.backgroundColor;
+  bool shouldRebuild(_CelenganceHeaderDelegate oldDelegate) {
+    return name != oldDelegate.name ||
+        backgroundColor != oldDelegate.backgroundColor ||
+        topPadding != oldDelegate.topPadding ||
+        onAvatarTap != oldDelegate.onAvatarTap;
+  }
 }

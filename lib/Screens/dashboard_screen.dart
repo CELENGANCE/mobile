@@ -1,3 +1,8 @@
+import 'dart:ui';
+
+import '../theme/app_background.dart';
+import '../theme/app_colors.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -49,7 +54,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int selectedIndex = 0;
-
+  bool _isBalanceVisible = true;
   bool _isAiLoading = false;
   String? _aiSummary;
   String? _aiHabitAnalysis;
@@ -71,6 +76,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String get duration => widget.duration;
   String get income => widget.income;
   String get daily => widget.daily;
+  String get _greeting {
+    final hour = DateTime.now().hour;
+
+    if (hour < 12) {
+      return 'Good morning';
+    } else if (hour < 18) {
+      return 'Good afternoon';
+    } else {
+      return 'Good evening';
+    }
+  }
 
   @override
   void initState() {
@@ -358,8 +374,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const forest = Color(0xFF0B2B16);
-    const mint = Color(0xFFE8EFEB);
+    const forest = AppColors.primary;
+    const mint = AppColors.background;
     final authState = ref.watch(authProvider);
     final displayName = authState.name?.isNotEmpty == true
         ? authState.name!
@@ -389,154 +405,171 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: mint,
-      body: IndexedStack(
-        index: selectedIndex,
-        children: [
-          RefreshIndicator(
-            onRefresh: _refreshFinancialData,
-            child: CustomScrollView(
-              slivers: [
-                CelenganceSliverHeader(
-                  name: displayName,
-                  backgroundColor: mint,
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 90),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      Text(
-                        DateFormat(
-                          'EEEE, dd MMMM yyyy',
-                          'en_US',
-                        ).format(DateTime.now()),
-                        style: const TextStyle(
-                          fontSize: 8,
-                          color: Color(0xFF8A958E),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      Text(
-                        'Good morning, $displayName!',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          color: forest,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Row(
-                        children: [
-                          _pill('KEEP IT UP', const Color(0xFFD6F0DF), forest),
-                          const SizedBox(width: 7),
-                          const Text(
-                            'Here is your financial overview',
-                            style: TextStyle(
-                              fontSize: 8,
-                              color: Color(0xFF7D897F),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 13),
-                      _balanceCard(forest, remaining),
-                      const SizedBox(height: 8),
-                      _healthCard(forest),
-                      const SizedBox(height: 9),
-                      _insightCard(),
-                      const SizedBox(height: 9),
-                      _allocationCard(),
-                      const SizedBox(height: 12),
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.65,
-                        children: [
-                          _metric(
-                            'Monthly Income',
-                            'Rp${formatRupiah((behaviorIncome ?? incomeValue).toString())}',
-                            Icons.arrow_downward_rounded,
-                            const Color(0xFFDAF4E1),
-                            forest,
-                          ),
-                          _metric(
-                            'Monthly Expenses',
-                            'Rp${formatRupiah(expense.toString())}',
-                            Icons.arrow_upward_rounded,
-                            const Color(0xFFFFE4EA),
-                            const Color(0xFFF75D80),
-                          ),
-                          _metric(
-                            'AI Savings',
-                            'Rp${formatRupiah(_allocationAmount('savings').toString())}',
-                            Icons.savings_outlined,
-                            const Color(0xFFE0F5E6),
-                            forest,
-                          ),
-                          _metric(
-                            'AI Invest',
-                            'Rp${formatRupiah(_allocationAmount('invest').toString())}',
-                            Icons.trending_up_rounded,
-                            const Color(0xFFFFE4EA),
-                            const Color(0xFFF75D80),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _goalCard(forest, goals, displayName),
-                    ]),
+      extendBody: true,
+      body: AppBackground(
+        child: IndexedStack(
+          index: selectedIndex,
+          children: [
+            RefreshIndicator(
+              onRefresh: _refreshFinancialData,
+              child: CustomScrollView(
+                slivers: [
+                  CelenganceSliverHeader(
+                    name: displayName,
+                    backgroundColor: Colors.transparent,
+                    onAvatarTap: () {
+                      setState(() {
+                        selectedIndex = 4;
+                      });
+                    },
                   ),
-                ),
-              ],
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        const SizedBox(height: 6),
+
+                        Text(
+                          DateFormat(
+                            'EEEE, dd MMMM yyyy',
+                            'en_US',
+                          ).format(DateTime.now()),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF68756D),
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Text(
+                          '$_greeting, $displayName!',
+                          style: const TextStyle(
+                            fontSize: 26,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.7,
+                            height: 1.25,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        const Text(
+                          "Here's your financial overview today.",
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF68756D),
+                            height: 1.5,
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        const SizedBox(height: 13),
+                        _balanceCard(forest, remaining),
+                        const SizedBox(height: 14),
+                        _healthCard(forest),
+                        const SizedBox(height: 14),
+                        _insightCard(),
+                        const SizedBox(height: 9),
+                        _allocationCard(),
+                        const SizedBox(height: 12),
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 96,
+                          padding: EdgeInsets.zero,
+                          children: [
+                            _metric(
+                              'Monthly Income',
+                              'Rp ${formatRupiah((behaviorIncome ?? incomeValue).toString())}',
+                              Icons.arrow_downward_rounded,
+                              AppColors.mint,
+                              AppColors.emerald,
+                            ),
+
+                            _metric(
+                              'Monthly Expenses',
+                              'Rp ${formatRupiah(expense.toString())}',
+                              Icons.arrow_upward_rounded,
+                              const Color(0xFFFFE4EA),
+                              const Color(0xFFB74562),
+                            ),
+
+                            _metric(
+                              'AI Savings',
+                              'Rp ${formatRupiah(_allocationAmount('savings').toString())}',
+                              Icons.savings_outlined,
+                              AppColors.mint,
+                              AppColors.emerald,
+                            ),
+
+                            _metric(
+                              'AI Invest',
+                              'Rp ${formatRupiah(_allocationAmount('invest').toString())}',
+                              Icons.trending_up_rounded,
+                              const Color(0xFFFFE4EA),
+                              const Color(0xFFB74562),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        _goalCard(forest, goals, displayName),
+
+                        const SizedBox(height: 16),
+
+                        _expenseCard(transactions),
+                      ]),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          TransactionScreen(name: displayName),
+            TransactionScreen(name: displayName),
 
-          GoalsScreen(
-            name: displayName,
-            goal: goal,
-            price: price,
-            duration: duration,
-            income: income,
-          ),
+            GoalsScreen(
+              name: displayName,
+              goal: goal,
+              price: price,
+              duration: duration,
+              income: income,
+            ),
 
-          _AiInsightTab(
-            name: displayName,
-            summary: _aiSummary,
-            habitAnalysis: _aiHabitAnalysis,
-            goalAnalysis: _aiGoalAnalysis,
-            recommendations: _aiRecommendations,
-            financialHealth: _financialHealth,
-            personality: _personality,
-            advice: _aiAdvice,
-            isLoading: _isAiLoading,
-            error: _aiError,
-            onRefresh: _loadAiAnalysis,
-          ),
+            _AiInsightTab(
+              name: displayName,
+              summary: _aiSummary,
+              habitAnalysis: _aiHabitAnalysis,
+              goalAnalysis: _aiGoalAnalysis,
+              recommendations: _aiRecommendations,
+              financialHealth: _financialHealth,
+              personality: _personality,
+              advice: _aiAdvice,
+              isLoading: _isAiLoading,
+              error: _aiError,
+              onRefresh: _loadAiAnalysis,
+            ),
 
-          _ProfileScreen(
-            name: displayName,
-            income: incomeValue,
-            expense: expense,
-            financialProfile: _financialProfile,
-            isFinancialProfileLoading: _isFinancialProfileLoading,
-            financialProfileError: _financialProfileError,
-            onRetryFinancialProfile: _loadFinancialProfile,
-            onFinancialProfileUpdated: (profile) {
-              setState(() => _financialProfile = profile);
-            },
-          ),
-        ],
+            _ProfileScreen(
+              name: displayName,
+              income: incomeValue,
+              expense: expense,
+              financialProfile: _financialProfile,
+              isFinancialProfileLoading: _isFinancialProfileLoading,
+              financialProfileError: _financialProfileError,
+              onRetryFinancialProfile: _loadFinancialProfile,
+              onFinancialProfileUpdated: (profile) {
+                setState(() => _financialProfile = profile);
+              },
+            ),
+          ],
+        ),
       ),
 
       bottomNavigationBar: _buildBottomNavigation(forest),
@@ -553,33 +586,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final isSelected = selectedIndex == index;
 
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          setState(() {
-            selectedIndex = index;
-          });
-        },
-        child: SizedBox(
-          height: 68,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                size: 22,
-                color: isSelected ? forest : const Color(0xFF8A958E),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 8,
-                  color: isSelected ? forest : const Color(0xFF8A958E),
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: Tooltip(
+          message: label,
+
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+
+            onTap: () {
+              setState(() {
+                selectedIndex = index;
+              });
+            },
+
+            child: SizedBox(
+              height: 56,
+
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+
+                  width: 42,
+                  height: 42,
+
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.mint.withValues(alpha: 0.65)
+                        : Colors.transparent,
+
+                    shape: BoxShape.circle,
+                  ),
+
+                  child: Icon(
+                    isSelected ? activeIcon : icon,
+                    size: 24,
+                    color: forest,
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -588,353 +636,539 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildBottomNavigation(Color forest) {
     return SafeArea(
+      top: false,
+
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+
         child: Container(
-          height: 68,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(32),
+
             boxShadow: const [
               BoxShadow(
-                color: Color(0x18063B20),
-                blurRadius: 24,
-                offset: Offset(0, 8),
+                color: Color(0x140C3C31),
+                blurRadius: 20,
+                offset: Offset(0, 5),
               ),
             ],
           ),
-          child: Row(
-            children: [
-              _bottomNavigationItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
-                label: 'Home',
-                index: 0,
-                forest: forest,
-              ),
 
-              _bottomNavigationItem(
-                icon: Icons.track_changes_outlined,
-                activeIcon: Icons.track_changes_rounded,
-                label: 'Goals',
-                index: 2,
-                forest: forest,
-              ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
 
-              // AI BUTTON
-              Expanded(
-                child: Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedIndex = 3;
-                      });
-                    },
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFDE8ED),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFF75D80),
-                          width: 1.5,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x25F75D80),
-                            blurRadius: 12,
-                            offset: Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Color(0xFFF75D80),
-                        size: 25,
-                      ),
-                    ),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+
+              child: Container(
+                height: 62,
+
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.50),
+
+                  borderRadius: BorderRadius.circular(32),
+
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.40),
+                    width: 1,
                   ),
                 ),
-              ),
 
-              _bottomNavigationItem(
-                icon: Icons.receipt_long_outlined,
-                activeIcon: Icons.receipt_long_rounded,
-                label: 'Transactions',
-                index: 1,
-                forest: forest,
-              ),
+                child: Row(
+                  children: [
+                    // HOME
+                    _bottomNavigationItem(
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: 'Home',
+                      index: 0,
+                      forest: forest,
+                    ),
 
-              _bottomNavigationItem(
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
-                label: 'Profile',
-                index: 4,
-                forest: forest,
+                    // GOALS
+                    _bottomNavigationItem(
+                      icon: Icons.track_changes_outlined,
+                      activeIcon: Icons.track_changes_rounded,
+                      label: 'Goals',
+                      index: 2,
+                      forest: forest,
+                    ),
+
+                    // CENTER AI BUTTON
+                    Expanded(
+                      child: Center(
+                        child: Tooltip(
+                          message: 'AI Insight',
+
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                selectedIndex = 3;
+                              });
+                            },
+
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+
+                              curve: Curves.easeOutCubic,
+
+                              width: 52,
+                              height: 52,
+
+                              decoration: BoxDecoration(
+                                color: selectedIndex == 3
+                                    ? AppColors.softPink
+                                    : const Color(0xFFFCE5EB),
+
+                                shape: BoxShape.circle,
+
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x20FD819D),
+                                    blurRadius: 12,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+
+                              child: const Icon(
+                                Icons.auto_awesome_rounded,
+                                color: AppColors.pink,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // TRANSACTIONS
+                    _bottomNavigationItem(
+                      icon: Icons.book_outlined,
+                      activeIcon: Icons.book_rounded,
+                      label: 'Transactions',
+                      index: 1,
+                      forest: forest,
+                    ),
+
+                    // PROFILE
+                    _bottomNavigationItem(
+                      icon: Icons.person_outline_rounded,
+                      activeIcon: Icons.person_rounded,
+                      label: 'Profile',
+                      index: 4,
+                      forest: forest,
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _pill(String text, Color background, Color foreground) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(9),
-      border: Border.all(color: foreground.withValues(alpha: 0.08), width: 0.8),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 6.5,
-        color: foreground,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.15,
+  Widget _balanceCard(Color forest, int remaining) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [forest, AppColors.emerald],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+
+        borderRadius: BorderRadius.circular(22),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x180C3C31),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
-    ),
-  );
 
-  Widget _balanceCard(Color forest, int remaining) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x10073B20),
-          blurRadius: 18,
-          offset: Offset(0, 6),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE8F2EC),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.account_balance_wallet_rounded,
-            color: Color(0xFF3D6B50),
-            size: 17,
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // BALANCE HEADER
+          Row(
             children: [
-              const Text(
-                'Current Balance',
-                style: TextStyle(
-                  color: Color(0xFF7A8880),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w500,
+              Container(
+                width: 38,
+                height: 38,
+
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: AppColors.mint,
+                  size: 21,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Rp ${formatRupiah(remaining.toString())}',
-                style: TextStyle(
-                  color: forest,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
+
+              const SizedBox(width: 10),
+
+              const Expanded(
+                child: Text(
+                  'Total Balance',
+                  style: TextStyle(
+                    color: AppColors.mint,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+
+              // HIDE / SHOW BALANCE
+              IconButton(
+                tooltip: _isBalanceVisible ? 'Hide balance' : 'Show balance',
+
+                onPressed: () {
+                  setState(() {
+                    _isBalanceVisible = !_isBalanceVisible;
+                  });
+                },
+
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.1),
+                ),
+
+                icon: Icon(
+                  _isBalanceVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+
+                  color: Colors.white,
+                  size: 19,
                 ),
               ),
             ],
           ),
-        ),
 
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7F9F8),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(
-            Icons.visibility_outlined,
-            size: 16,
-            color: Color(0xFF809087),
-          ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 20),
 
-  Widget _healthCard(Color forest) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D073B20),
-          blurRadius: 16,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFEEF2),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.favorite_rounded,
-            color: Color(0xFFF75D80),
-            size: 17,
-          ),
-        ),
+          // BALANCE AMOUNT
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
 
-        const SizedBox(width: 10),
+            child: Text(
+              _isBalanceVisible
+                  ? 'Rp ${formatRupiah(remaining.toString())}'
+                  : 'Rp ••••••••',
 
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Financial Health Score',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Color(0xFF718078),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Row(
-                children: [
-                  Text(
-                    _financialHealth?['score']?.toString() ?? '--',
-                    style: TextStyle(
-                      color: forest,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      height: 1,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    '/ 100',
-                    style: TextStyle(
-                      color: Color(0xFF9AA59F),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        _pill(
-          _financialHealth?['category']?.toString() ??
-              (_isAiLoading ? 'Loading' : 'Unavailable'),
-          const Color(0xFFD9F3DF),
-          const Color(0xFF4B9A60),
-        ),
-      ],
-    ),
-  );
-
-  Widget _insightCard() => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF2F5),
-      borderRadius: BorderRadius.circular(13),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.auto_awesome_rounded,
-              color: Color(0xFFF75D80),
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'AI Financial Insight',
-                style: TextStyle(
-                  color: Color(0xFF6E2638),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                letterSpacing: -0.8,
               ),
             ),
-            IconButton(
-              tooltip: 'Analisis ulang',
-              visualDensity: VisualDensity.compact,
-              onPressed: _isAiLoading ? null : _loadAiAnalysis,
-              icon: _isAiLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(
-                      Icons.refresh_rounded,
-                      color: Color(0xFF914050),
-                      size: 18,
-                    ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (_isAiLoading && _aiSummary == null)
-          const LinearProgressIndicator(
-            minHeight: 2,
-            color: Color(0xFFF75D80),
-            backgroundColor: Color(0xFFFFDCE4),
-          )
-        else if (_aiError != null)
-          Text(
-            _aiError!,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF914050)),
-          )
-        else
-          Text(
-            _aiSummary ?? 'Analisis AI akan dimuat saat dashboard dibuka.',
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF914050),
-              height: 1.4,
-            ),
           ),
-        if (_aiGoalAnalysis?.isNotEmpty == true) ...[
+
           const SizedBox(height: 8),
-          Text(
-            _aiGoalAnalysis!,
-            style: const TextStyle(
-              fontSize: 10,
-              color: Color(0xFF914050),
-              height: 1.4,
+
+          const Text(
+            'Your available balance',
+            style: TextStyle(
+              color: AppColors.mint,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
             ),
           ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
+
+  Widget _healthCard(Color forest) {
+    final rawScore = _financialHealth?['score'];
+
+    final score = double.tryParse(rawScore?.toString() ?? '');
+
+    final progress = ((score ?? 0) / 100).clamp(0.0, 1.0).toDouble();
+
+    final category =
+        _financialHealth?['category']?.toString() ??
+        (_isAiLoading ? 'Loading...' : 'Unavailable');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080C3C31),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+
+      child: Column(
+        children: [
+          Row(
+            children: [
+              // HEALTH ICON
+              Container(
+                width: 42,
+                height: 42,
+
+                decoration: BoxDecoration(
+                  color: AppColors.softPink.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+
+                child: const Icon(
+                  Icons.favorite_border_rounded,
+                  color: Color(0xFFB74562),
+                  size: 22,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // HEALTH LABEL
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Financial Health',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      category,
+                      style: const TextStyle(
+                        color: Color(0xFF68756D),
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              // HEALTH SCORE
+              Text(
+                score == null ? '--' : score.toStringAsFixed(0),
+
+                style: TextStyle(
+                  color: forest,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.6,
+                ),
+              ),
+
+              const Text(
+                ' / 100',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+              ),
+            ],
+          ),
+
+          // HEALTH PROGRESS
+          if (score != null) ...[
+            const SizedBox(height: 16),
+
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                color: AppColors.emerald,
+                backgroundColor: AppColors.mint.withValues(alpha: 0.5),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _insightCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: AppColors.softPink.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(20),
+
+        border: Border.all(color: AppColors.pink.withValues(alpha: 0.15)),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // AI HEADER
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+
+                decoration: BoxDecoration(
+                  color: AppColors.pink.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Color(0xFFB74562),
+                  size: 21,
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PERSONALIZED INSIGHT',
+                      style: TextStyle(
+                        color: Color(0xFFB74562),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+
+                    SizedBox(height: 4),
+
+                    Text(
+                      'AI Financial Insight',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // REFRESH AI ANALYSIS
+              IconButton(
+                tooltip: 'Refresh analysis',
+                onPressed: _isAiLoading ? null : _loadAiAnalysis,
+
+                icon: _isAiLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFFB74562),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.refresh_rounded,
+                        color: Color(0xFFB74562),
+                        size: 21,
+                      ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          // AI CONTENT
+          if (_isAiLoading && _aiSummary == null)
+            const LinearProgressIndicator(minHeight: 3, color: AppColors.pink)
+          else if (_aiError != null)
+            const Text(
+              'Unable to complete all financial insights. '
+              'Please try refreshing the analysis.',
+              style: TextStyle(
+                color: Color(0xFF914050),
+                fontSize: 12,
+                height: 1.6,
+              ),
+            )
+          else
+            Text(
+              _aiSummary ??
+                  'Your personalized financial insights '
+                      'will appear here.',
+
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+
+              style: const TextStyle(
+                color: Color(0xFF633C47),
+                fontSize: 13,
+                height: 1.6,
+              ),
+            ),
+
+          const SizedBox(height: 12),
+
+          Divider(color: AppColors.pink.withValues(alpha: 0.2), height: 1),
+
+          const SizedBox(height: 6),
+
+          // OPEN AI INSIGHT TAB
+          Align(
+            alignment: Alignment.centerRight,
+
+            child: TextButton(
+              onPressed: () {
+                setState(() {
+                  selectedIndex = 3;
+                });
+              },
+
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFB74562),
+              ),
+
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'View Full Insight',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+
+                  SizedBox(width: 6),
+
+                  Icon(Icons.arrow_forward_rounded, size: 16),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _metric(
     String label,
@@ -942,90 +1176,121 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     IconData icon,
     Color tint,
     Color color,
-  ) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0A073B20),
-          blurRadius: 14,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: tint,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, color: color, size: 14),
-            ),
+  ) {
+    final isExpense = label == 'Monthly Expenses';
+    final isIncome = label == 'Monthly Income';
+    final isSavings = label == 'AI Savings';
 
-            const SizedBox(width: 8),
+    final accentColor = isExpense
+        ? const Color(0xFFF57591)
+        : isIncome
+        ? const Color(0xFF29AD4C)
+        : const Color(0xFF3D794D);
 
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 9,
-                  color: Color(0xFF718077),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
+    final displayLabel = isSavings
+        ? 'Monthly Savings'
+        : label == 'AI Invest'
+        ? 'Investments'
+        : label;
 
-        const Spacer(),
+    final description = isIncome
+        ? 'Total income'
+        : isExpense
+        ? 'Total expenses'
+        : isSavings
+        ? 'AI suggested savings'
+        : 'AI suggested allocation';
 
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13,
-            color: color == const Color(0xFFF75D80)
-                ? const Color(0xFFB55568)
-                : const Color(0xFF173B27),
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
+    return Container(
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D0C3C31),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
-        ),
+        ],
+      ),
 
-        const SizedBox(height: 3),
+      child: Row(
+        children: [
+          // VERTICAL ACCENT LINE
+          Container(
+            width: 4,
+            height: 54,
 
-        Row(
-          children: [
-            Icon(
-              Icons.trending_up_rounded,
-              size: 9,
-              color: const Color(0xFF77A582),
+            decoration: BoxDecoration(
+              color: accentColor,
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 3),
-            const Text(
-              '+ 12% from last month',
-              style: TextStyle(
-                fontSize: 6.5,
-                color: Color(0xFF77A582),
-                fontWeight: FontWeight.w500,
-              ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                // LABEL
+                Text(
+                  displayLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: TextStyle(
+                    color: accentColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                // AMOUNT
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+
+                  child: Text(
+                    value,
+
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                // DESCRIPTION
+                Text(
+                  description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: TextStyle(
+                    color: accentColor,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
-    ),
-  );
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _allocationCard() => Container(
     width: double.infinity,
@@ -1126,16 +1391,205 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ],
   );
 
+  Widget _expenseCard(List<TransactionItem> transactions) {
+    final expenses = transactions.where((item) => item.type == 'expense');
+
+    final Map<String, int> categoryTotals = {};
+
+    // GROUP EXPENSES BY CATEGORY
+    for (final item in expenses) {
+      final category = item.category.trim().isEmpty
+          ? 'Others'
+          : item.category.trim();
+
+      categoryTotals.update(
+        category,
+        (value) => value + item.amount,
+        ifAbsent: () => item.amount,
+      );
+    }
+
+    // CALCULATE TOTAL EXPENSES
+    final total = categoryTotals.values.fold<int>(
+      0,
+      (sum, amount) => sum + amount,
+    );
+
+    const categoryColors = [
+      Color(0xFFF59BCD),
+      Color(0xFFFD819D),
+      Color(0xFFFFA77B),
+      Color(0xFFFBE38D),
+      Color(0xFFD1BCF5),
+      Color(0xFFB4B8B5),
+    ];
+
+    final entries = categoryTotals.entries.toList();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.4)),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080C3C31),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // HEADER
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Expense',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+
+              Text(
+                'All Time',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF68756D),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 22),
+
+          // EMPTY STATE
+          if (entries.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+
+                child: Text(
+                  'No expenses recorded yet.',
+                  style: TextStyle(color: Color(0xFF68756D), fontSize: 13),
+                ),
+              ),
+            )
+          else
+            // CATEGORY LIST
+            for (int i = 0; i < entries.length; i++)
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: i == entries.length - 1 ? 4 : 20,
+                ),
+
+                child: Row(
+                  children: [
+                    // CATEGORY DOT
+                    Container(
+                      width: 9,
+                      height: 9,
+
+                      decoration: BoxDecoration(
+                        color: categoryColors[i % categoryColors.length],
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // CATEGORY NAME
+                    Expanded(
+                      flex: 5,
+
+                      child: Text(
+                        entries[i].key,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+
+                    // PERCENTAGE
+                    Expanded(
+                      flex: 2,
+
+                      child: Text(
+                        total == 0
+                            ? '0%'
+                            : '${(entries[i].value / total * 100).toStringAsFixed(0)}%',
+
+                        textAlign: TextAlign.center,
+
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // EXPENSE AMOUNT
+                    Expanded(
+                      flex: 4,
+
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+
+                        child: Text(
+                          'Rp ${formatRupiah(entries[i].value.toString())}',
+
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   Widget _goalCard(Color forest, List<GoalItem> goals, String userName) {
     final saved = goals.fold<int>(
       0,
       (total, goal) => total + goal.currentAmount,
     );
+
     final target = goals.fold<int>(
       0,
       (total, goal) => total + goal.targetAmount,
     );
-    final progress = target == 0 ? 0.0 : (saved / target).clamp(0.0, 1.0);
+
+    final progress = target == 0
+        ? 0.0
+        : (saved / target).clamp(0.0, 1.0).toDouble();
+
     final completedGoals = goals
         .where(
           (goal) =>
@@ -1145,8 +1599,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
+
       child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+
+        // OPEN GOAL DETAILS
         onTap: goals.isEmpty
             ? null
             : () => Navigator.push(
@@ -1161,35 +1619,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
               ),
-        borderRadius: BorderRadius.circular(18),
+
         child: Container(
-          padding: const EdgeInsets.all(15),
+          padding: const EdgeInsets.all(16),
+
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D073B20),
-                blurRadius: 16,
-                offset: Offset(0, 5),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(20),
+
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
           ),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // GOALS HEADER
               Row(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 38,
+                    height: 38,
+
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F2EC),
-                      borderRadius: BorderRadius.circular(11),
+                      color: AppColors.mint.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(12),
                     ),
+
                     child: Icon(
                       Icons.track_changes_rounded,
                       color: forest,
-                      size: 17,
+                      size: 21,
                     ),
                   ),
 
@@ -1199,54 +1657,62 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Total Goals Progress',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF435249),
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(height: 2),
+
+                        const SizedBox(height: 4),
+
                         Text(
                           goals.isEmpty
-                              ? 'Belum ada tujuan tersimpan'
-                              : '${goals.length} tujuan keuangan',
+                              ? 'No savings goals yet'
+                              : '${goals.length} financial goals',
+
                           style: const TextStyle(
-                            fontSize: 7.5,
-                            color: Color(0xFF9AA49D),
+                            fontSize: 11,
+                            color: Color(0xFF68756D),
                           ),
                         ),
                       ],
                     ),
                   ),
 
+                  // PROGRESS PERCENTAGE
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 6,
+                      horizontal: 10,
+                      vertical: 7,
                     ),
+
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F2EC),
+                      color: AppColors.mint.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(10),
                     ),
+
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           '${(progress * 100).toStringAsFixed(0)}%',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: forest,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
+
                         if (goals.isNotEmpty) ...[
                           const SizedBox(width: 4),
+
                           Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 12,
+                            Icons.chevron_right_rounded,
                             color: forest,
+                            size: 16,
                           ),
                         ],
                       ],
@@ -1255,105 +1721,97 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ],
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Rp ${formatRupiah(saved.toString())}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: forest,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 2),
-                    child: Text(
-                      'terkumpul',
-                      style: TextStyle(
-                        fontSize: 8,
-                        color: Color(0xFF8D9992),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              // SAVED AMOUNT
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
 
-              const SizedBox(height: 2),
-
-              Text(
-                'dari target Rp ${formatRupiah(target.toString())}',
-                style: const TextStyle(fontSize: 8, color: Color(0xFF9AA49D)),
-              ),
-
-              const SizedBox(height: 11),
-
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Stack(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Container(
-                      height: 8,
-                      width: double.infinity,
-                      color: const Color(0xFFFFE8ED),
-                    ),
-                    FractionallySizedBox(
-                      widthFactor: progress,
-                      child: Container(
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF5C9674),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                    Text(
+                      'Rp ${formatRupiah(saved.toString())}',
+
+                      style: TextStyle(
+                        fontSize: 24,
+                        color: forest,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
                       ),
+                    ),
+
+                    const SizedBox(width: 6),
+
+                    const Text(
+                      'saved',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF68756D)),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 5),
 
+              Text(
+                'of Rp ${formatRupiah(target.toString())} target',
+
+                style: const TextStyle(fontSize: 11, color: Color(0xFF68756D)),
+              ),
+
+              const SizedBox(height: 16),
+
+              // PROGRESS BAR
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  color: AppColors.emerald,
+                  backgroundColor: AppColors.softPink.withValues(alpha: 0.5),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // GOAL INFORMATION
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.flag_outlined,
-                        size: 11,
-                        color: Color(0xFF8D9992),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${goals.length} tujuan aktif',
-                        style: const TextStyle(
-                          fontSize: 7.5,
-                          color: Color(0xFF8D9992),
-                        ),
-                      ),
-                    ],
+                  const Icon(
+                    Icons.flag_outlined,
+                    size: 15,
+                    color: Color(0xFF68756D),
                   ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        size: 11,
-                        color: Color(0xFF8D9992),
+
+                  const SizedBox(width: 5),
+
+                  Expanded(
+                    child: Text(
+                      '${goals.length} total goals',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF68756D),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$completedGoals tercapai',
-                        style: const TextStyle(
-                          fontSize: 7.5,
-                          color: Color(0xFF8D9992),
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 15,
+                    color: AppColors.emerald,
+                  ),
+
+                  const SizedBox(width: 5),
+
+                  Text(
+                    '$completedGoals completed',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF68756D),
+                    ),
                   ),
                 ],
               ),

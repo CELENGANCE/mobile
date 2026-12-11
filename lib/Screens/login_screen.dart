@@ -1,4 +1,7 @@
-import 'dart:ui';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../theme/app_background.dart';
+import '../theme/app_colors.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,11 +21,17 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final nameController = TextEditingController();
+  final firstNameController = TextEditingController();
+  final lastNameController = TextEditingController();
+
+  String get fullName =>
+      '${firstNameController.text.trim()} ${lastNameController.text.trim()}'
+          .trim();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   String? error;
+  bool credentialError = false;
   bool loading = false;
   bool signIn = true;
   bool obscurePassword = true;
@@ -30,11 +39,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> submit() async {
     if (!signIn && !termsAccepted) {
-      setState(() => error = 'Setujui Syarat dan Ketentuan serta Kebijakan Privasi untuk membuat akun.');
+      setState(
+        () => error = 'Please accept the Terms and Conditions and Privacy Policy to create an account.',
+      );
       return;
     }
-    if (!signIn && nameController.text.trim().isEmpty) {
-      setState(() => error = 'Please enter your name');
+    if (!signIn && firstNameController.text.trim().isEmpty) {
+      setState(() => error = 'Please enter your first name');
       return;
     }
 
@@ -47,6 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       loading = true;
       error = null;
+      credentialError = false;
     });
 
     try {
@@ -56,15 +68,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               passwordController.text,
             )
           : await ApiService.register(
-              name: nameController.text.trim(),
+              name: fullName,
               email: emailController.text.trim(),
               password: passwordController.text,
             );
 
       final loginName = authResult.name.trim().isNotEmpty
           ? authResult.name.trim()
-          : nameController.text.trim().isNotEmpty
-          ? nameController.text.trim()
+          : fullName.isNotEmpty
+          ? fullName
           : 'Celengance';
 
       final token = await ApiService.readToken();
@@ -100,8 +112,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     } catch (exception) {
       if (mounted) {
+        final message = exception.toString().replaceFirst('Exception: ', '');
+        final lowerMessage = message.toLowerCase();
+
         setState(() {
-          error = exception.toString().replaceFirst('Exception: ', '');
+          credentialError =
+              signIn &&
+              (lowerMessage.contains('invalid credentials') ||
+                  lowerMessage.contains('incorrect password') ||
+                  lowerMessage.contains('wrong password') ||
+                  lowerMessage.contains('invalid email or password'));
+
+          error = credentialError ? 'Incorrect email or password.' : message;
         });
       }
     } finally {
@@ -113,7 +135,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
-    nameController.dispose();
+    firstNameController.dispose();
+    lastNameController.dispose();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -121,381 +144,420 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const forest = Color(0xFF0A280F);
-    const background = Color(0xFFF6F8F6);
-
+    const forest = AppColors.primary;
+    const background = AppColors.background;
     return Scaffold(
       backgroundColor: background,
-      body: Stack(
-        children: [
-          // ============================================================
-          // PINK GLOW - TOP RIGHT
-          // ============================================================
-          Positioned(
-            top: -150,
-            right: -130,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
-              child: Container(
-                width: 380,
-                height: 380,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0xFFF75D80),
-                      Color(0x66F75D80),
-                      Color(0x00F75D80),
-                    ],
-                    stops: [0.0, 0.45, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // PINK GLOW - BOTTOM LEFT
-          // ============================================================
-          Positioned(
-            bottom: -180,
-            left: -150,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-              child: Container(
-                width: 420,
-                height: 420,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0xFFF75D80),
-                      Color(0x55F75D80),
-                      Color(0x00F75D80),
-                    ],
-                    stops: [0.0, 0.45, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // SUBTLE GREEN GLOW - LEFT CENTER
-          // ============================================================
-          Positioned(
-            top: 260,
-            left: -190,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-              child: Container(
-                width: 380,
-                height: 380,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [Color(0x330A280F), Color(0x000A280F)],
-                    stops: [0.0, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // MAIN CONTENT
-          // ============================================================
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
+      body: AppBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 32,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 40,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: 16),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 16),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                decoration: const BoxDecoration(
-                                  color: forest,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.auto_awesome_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SvgPicture.asset(
+                              'assets/images/celengance_icon.svg',
+                              width: 32,
+                              height: 32,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(width: 10),
+                            const Text(
+                              'Celengance',
+                              style: TextStyle(
+                                color: forest,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
                               ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Celengance',
-                                style: TextStyle(
-                                  color: forest,
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.4,
-                                ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 28),
+
+                        // ==================================================
+                        // AUTH CARD
+                        // ==================================================
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(
+                                24,
+                                28,
+                                24,
+                                24,
                               ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 28),
-
-                          // ==================================================
-                          // AUTH CARD
-                          // ==================================================
-                          Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 420),
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  28,
-                                  24,
-                                  24,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.96),
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x16063B20),
-                                      blurRadius: 28,
-                                      offset: Offset(0, 14),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(30),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x200A280F),
+                                    blurRadius: 32,
+                                    offset: Offset(0, 18),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // ========================================
+                                  // TITLE
+                                  // ========================================
+                                  Text(
+                                    signIn
+                                        ? 'Welcome Back'
+                                        : 'Create an Account',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF111111),
+                                      letterSpacing: -0.2,
                                     ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    // ========================================
-                                    // TITLE
-                                    // ========================================
-                                    Text(
-                                      signIn
-                                          ? 'Welcome back'
-                                          : 'Create an account',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF19231D),
-                                        letterSpacing: -0.2,
-                                      ),
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  // ========================================
+                                  // SUBTITLE
+                                  // ========================================
+                                  Text(
+                                    signIn
+                                        ? 'Welcome back, please enter your details'
+                                        : 'Enter your details below to create your account',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF9BA29D),
+                                      height: 1.35,
                                     ),
+                                  ),
 
-                                    const SizedBox(height: 8),
+                                  const SizedBox(height: 22),
 
-                                    // ========================================
-                                    // SUBTITLE
-                                    // ========================================
-                                    Text(
-                                      signIn
-                                          ? 'Welcome back, please enter your details'
-                                          : 'Enter your details below to create your account',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF9BA29D),
-                                        height: 1.35,
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 22),
-
-                                    // ========================================
-                                    // SIGN IN / SIGN UP SWITCH
-                                    // ========================================
-                                    Container(
-                                      height: 30,
+                                  // ========================================
+                                  // SIGN IN / SIGN UP SWITCH
+                                  // ========================================
+                                  Center(
+                                    child: Container(
+                                      width: 210,
+                                      height: 34,
                                       padding: const EdgeInsets.all(2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFEFF2F0),
-                                        borderRadius: BorderRadius.circular(14),
+                                        color: const Color(0xFFE7ECE8),
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
                                       child: Row(
                                         children: [
                                           _modeButton('Sign In', signIn, () {
+                                            if (loading) return;
                                             setState(() {
                                               signIn = true;
                                               error = null;
+                                              credentialError = false;
                                             });
                                           }),
                                           _modeButton('Sign Up', !signIn, () {
+                                            if (loading) return;
                                             setState(() {
                                               signIn = false;
                                               error = null;
+                                              credentialError = false;
                                               termsAccepted = false;
                                             });
                                           }),
                                         ],
                                       ),
                                     ),
+                                  ),
 
-                                    const SizedBox(height: 18),
+                                  const SizedBox(height: 18),
 
-                                    // ========================================
-                                    // NAME
-                                    // ========================================
-                                    if (!signIn) ...[
-                                      _field(
-                                        nameController,
-                                        'Full Name',
-                                        Icons.person_outline_rounded,
-                                        false,
-                                      ),
-                                      const SizedBox(height: 12),
-                                    ],
-
-                                    // ========================================
-                                    // EMAIL
-                                    // ========================================
-                                    _field(
-                                      emailController,
-                                      'Email Address',
-                                      Icons.mail_outline_rounded,
-                                      false,
+                                  // ========================================
+                                  // NAME
+                                  // ========================================
+                                  if (!signIn) ...[
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _field(
+                                            firstNameController,
+                                            'First Name',
+                                            Icons.person_outline_rounded,
+                                            false,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: _field(
+                                            lastNameController,
+                                            'Last Name',
+                                            Icons.person_outline_rounded,
+                                            false,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-
                                     const SizedBox(height: 12),
+                                  ],
 
-                                    // ========================================
-                                    // PASSWORD
-                                    // ========================================
-                                    _field(
-                                      passwordController,
-                                      'Password',
-                                      Icons.lock_outline_rounded,
-                                      true,
-                                    ),
+                                  // ========================================
+                                  // EMAIL
+                                  // ========================================
+                                  _field(
+                                    emailController,
+                                    'Email Address',
+                                    Icons.mail_outline_rounded,
+                                    false,
+                                  ),
 
-                                    if (!signIn) ...[
-                                      const SizedBox(height: 12),
-                                      Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          SizedBox(
-                                            width: 24,
-                                            height: 24,
-                                            child: Checkbox(
-                                              value: termsAccepted,
-                                              activeColor: forest,
-                                              onChanged: (value) => setState(() {
-                                                termsAccepted = value ?? false;
-                                                error = null;
-                                              }),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Wrap(
-                                              children: [
-                                                const Text('Saya telah membaca dan menyetujui ', style: TextStyle(fontSize: 11, height: 1.5)),
-                                                GestureDetector(
-                                                  onTap: () => showCelenganceTerms(context),
-                                                  child: const Text('Syarat dan Ketentuan', style: TextStyle(fontSize: 11, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
-                                                ),
-                                                const Text(' serta ', style: TextStyle(fontSize: 11, height: 1.5)),
-                                                GestureDetector(
-                                                  onTap: () => showCelenganceTerms(context),
-                                                  child: const Text('Kebijakan Privasi', style: TextStyle(fontSize: 11, height: 1.5, color: forest, decoration: TextDecoration.underline, fontWeight: FontWeight.w600)),
-                                                ),
-                                                const Text(' Celengance.', style: TextStyle(fontSize: 11, height: 1.5)),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                  const SizedBox(height: 12),
 
-                                    // ========================================
-                                    // ERROR
-                                    // ========================================
-                                    if (error != null) ...[
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        error!,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFD95B74),
-                                        ),
-                                      ),
-                                    ],
+                                  // ========================================
+                                  // PASSWORD
+                                  // ========================================
+                                  _field(
+                                    passwordController,
+                                    'Password',
+                                    Icons.lock_outline_rounded,
+                                    true,
+                                  ),
 
-                                    const SizedBox(height: 18),
-
-                                    // ========================================
-                                    // PRIMARY BUTTON
-                                    // ========================================
-                                    SizedBox(
-                                      height: 48,
-                                      child: FilledButton(
-                                        onPressed: loading ? null : submit,
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: forest,
-                                          foregroundColor: Colors.white,
-                                          disabledBackgroundColor: forest
-                                              .withValues(alpha: 0.55),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
+                                  if (!signIn) ...[
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: Checkbox(
+                                            value: termsAccepted,
+                                            activeColor: forest,
+                                            onChanged: (value) => setState(() {
+                                              termsAccepted = value ?? false;
+                                              error = null;
+                                            }),
                                           ),
                                         ),
-                                        child: loading
-                                            ? const SizedBox(
-                                                width: 20,
-                                                height: 20,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                              )
-                                            : Text(
-                                                signIn
-                                                    ? 'Continue'
-                                                    : 'Create account',
-                                                style: const TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Wrap(
+                                            children: [
+                                              const Text(
+                                                'I have read and agree to the ',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  height: 1.5,
                                                 ),
                                               ),
+                                              GestureDetector(
+                                                onTap: () =>
+                                                    showCelenganceTerms(
+                                                      context,
+                                                    ),
+                                                child: const Text(
+                                                  'Terms and Conditions',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    height: 1.5,
+                                                    color: forest,
+                                                    decoration: TextDecoration
+                                                        .underline,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Text(
+                                                ' and ',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  height: 1.5,
+                                                ),
+                                              ),
+                                              GestureDetector(
+                                                onTap: () =>
+                                                    showCelenganceTerms(
+                                                      context,
+                                                    ),
+                                                child: const Text(
+                                                  'Privacy Policy',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    height: 1.5,
+                                                    color: forest,
+                                                    decoration: TextDecoration
+                                                        .underline,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Text(
+                                                ' Celengance.',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  height: 1.5,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+
+                                  // ========================================
+                                  // ERROR
+                                  // ========================================
+                                  if (error != null) ...[
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      error!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFD95B74),
                                       ),
                                     ),
-
                                   ],
-                                ),
+
+                                  const SizedBox(height: 18),
+
+                                  // ========================================
+                                  // PRIMARY BUTTON
+                                  // ========================================
+                                  SizedBox(
+                                    height: 48,
+                                    child: FilledButton(
+                                      onPressed: loading ? null : submit,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: forest,
+                                        foregroundColor: Colors.white,
+                                        disabledBackgroundColor: forest
+                                            .withValues(alpha: 0.55),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      child: loading
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : Text(
+                                              signIn
+                                                  ? 'Continue'
+                                                  : 'Create Account',
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+
+                                  if (signIn) ...[
+                                    const SizedBox(height: 22),
+
+                                    // OR CONTINUE WITH
+                                    const Row(
+                                      children: [
+                                        Expanded(
+                                          child: Divider(
+                                            color: AppColors.border,
+                                            thickness: 1,
+                                          ),
+                                        ),
+
+                                        Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                          child: Text(
+                                            'Or Continue With',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+
+                                        Expanded(
+                                          child: Divider(
+                                            color: AppColors.border,
+                                            thickness: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                    const SizedBox(height: 14),
+
+                                    // GOOGLE SIGN IN
+                                    Center(
+                                      child: SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: OutlinedButton(
+                                          onPressed: null,
+                                          style: OutlinedButton.styleFrom(
+                                            padding: EdgeInsets.zero,
+                                            backgroundColor: Colors.white,
+                                            disabledBackgroundColor:
+                                                Colors.white,
+                                            side: const BorderSide(
+                                              color: AppColors.border,
+                                            ),
+                                            shape: const CircleBorder(),
+                                          ),
+                                          child: SvgPicture.asset(
+                                            'assets/images/google_logo.svg',
+                                            width: 23,
+                                            height: 23,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
+                        ),
 
-                          const SizedBox(height: 24),
-                        ],
-                      ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }
@@ -512,7 +574,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           height: 30,
           decoration: BoxDecoration(
             color: active ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(14),
             boxShadow: active
                 ? const [
                     BoxShadow(
@@ -539,24 +601,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   // ================================================================
   // TEXT FIELD
-  // ================================================================
+
   Widget _field(
     TextEditingController controller,
     String hint,
     IconData icon,
     bool obscure,
   ) {
+    final hasError =
+        credentialError &&
+        (controller == emailController || controller == passwordController);
     return TextField(
       controller: controller,
+      onChanged: (_) {
+        if (error != null || credentialError) {
+          setState(() {
+            error = null;
+            credentialError = false;
+          });
+        }
+      },
       obscureText: obscure ? obscurePassword : false,
       keyboardType: hint.startsWith('Email')
           ? TextInputType.emailAddress
           : TextInputType.text,
-      style: const TextStyle(fontSize: 12, color: Color(0xFF19231D)),
+
+      cursorColor: AppColors.primary,
+
+      style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF9BA29D)),
-        prefixIcon: Icon(icon, size: 20, color: Color(0xFF5A645D)),
+
+        hintStyle: const TextStyle(
+          fontSize: 12,
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
+
+        // Leading icon and vertical divider
+        prefixIcon: Padding(
+          padding: const EdgeInsets.only(left: 14, right: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 21, color: AppColors.textPrimary),
+
+              const SizedBox(width: 12),
+
+              Container(width: 1, height: 25, color: AppColors.border),
+            ],
+          ),
+        ),
+
+        // Show or hide password
         suffixIcon: obscure
             ? IconButton(
                 onPressed: () {
@@ -569,24 +667,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
                   size: 19,
-                  color: const Color(0xFF5A645D),
+                  color: AppColors.textPrimary,
                 ),
               )
             : null,
 
+        isDense: true,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Colors.white.withValues(alpha: 0.4),
+
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 15,
+        ),
+
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD5DAD6)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: hasError ? AppColors.error : AppColors.border,
+          ),
         ),
+
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD5DAD6)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: hasError ? AppColors.error : AppColors.border,
+            width: 1,
+          ),
         ),
+
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF397D58), width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: hasError ? AppColors.error : AppColors.emerald,
+            width: 1.5,
+          ),
         ),
       ),
     );

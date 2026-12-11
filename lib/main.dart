@@ -1,3 +1,5 @@
+import 'widgets/connectivity_wrapper.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +25,9 @@ class CelenganceApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Celengance',
         debugShowCheckedModeBanner: false,
+        builder: (context, child) {
+          return ConnectivityWrapper(child: child ?? const SizedBox.shrink());
+        },
 
         theme: ThemeData(
           useMaterial3: true,

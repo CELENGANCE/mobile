@@ -1,9 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import 'dashboard_screen.dart';
+import '../theme/app_background.dart';
+import '../theme/app_colors.dart';
 
 class AIAnalysisScreen extends StatefulWidget {
   final String name;
@@ -27,9 +27,11 @@ class AIAnalysisScreen extends StatefulWidget {
   State<AIAnalysisScreen> createState() => _AIAnalysisScreenState();
 }
 
-class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
+class _AIAnalysisScreenState extends State<AIAnalysisScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _orbController;
+  late final Animation<double> _orbAnimation;
   double progress = 0;
-  Timer? _progressTimer;
   String? errorMessage;
   bool loading = true;
   bool _analysisStarted = false;
@@ -37,12 +39,24 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
   @override
   void initState() {
     super.initState();
+
+    _orbController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+
+    _orbAnimation = Tween<double>(begin: 0.94, end: 1.06).animate(
+      CurvedAnimation(parent: _orbController, curve: Curves.easeInOutSine),
+    );
+
+    _orbController.repeat(reverse: true);
+
     WidgetsBinding.instance.addPostFrameCallback((_) => startAnalysis());
   }
 
   @override
   void dispose() {
-    _progressTimer?.cancel();
+    _orbController.dispose();
     super.dispose();
   }
 
@@ -50,23 +64,11 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
     if (!mounted || _analysisStarted) return;
 
     _analysisStarted = true;
-    _progressTimer?.cancel();
 
     setState(() {
       loading = true;
       errorMessage = null;
       progress = 0;
-    });
-
-    _progressTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-
-      setState(() {
-        progress = (progress + 0.1).clamp(0.0, 0.9);
-      });
     });
 
     try {
@@ -76,8 +78,6 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
       if (advice is! Map) {
         throw const FormatException('Backend returned an invalid AI analysis');
       }
-
-      _progressTimer?.cancel();
 
       if (!mounted) return;
 
@@ -102,8 +102,6 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
         ),
       );
     } catch (error) {
-      _progressTimer?.cancel();
-
       if (!mounted) return;
 
       setState(() {
@@ -117,175 +115,264 @@ class _AIAnalysisScreenState extends State<AIAnalysisScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasError = errorMessage != null;
+    final completed = progress >= 1 && !hasError;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
 
-      body: Stack(
-        children: [
-          // Pink radial blur ellipse — top-right (matching login screen style)
-          Positioned(
-            top: -100,
-            right: -100,
-            child: Container(
-              width: 360,
-              height: 360,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFFFC6D5).withValues(alpha: 0.45),
-              ),
-            ),
-          ),
+      body: AppBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
 
-          // Main content
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-
-                children: [
-                  // Center circle — pink light bg with pink icon
-                  Container(
-                    width: 120,
-
-                    height: 120,
-
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-
-                      color: const Color(0xFFFFEEF2),
-
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF788D)
-                              .withValues(alpha: 0.15),
-
-                          blurRadius: 30,
-                        ),
-                      ],
-                    ),
-
-                    child: const Icon(
-                      Icons.auto_awesome,
-
-                      size: 60,
-
-                      color: Color(0xFFFF788D),
-                    ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight > 48
+                        ? constraints.maxHeight - 48
+                        : 0.0,
                   ),
 
-                  const SizedBox(height: 35),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
 
-                  const Text(
-                    'AI is analyzing\n'
-                    'your financial profile',
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
 
-                    textAlign: TextAlign.center,
+                        children: [
+                          // ANIMATED GLOWING ORB
+                          _buildGlowingOrb(),
 
-                    style: TextStyle(
-                      fontSize: 30,
+                          const SizedBox(height: 40),
 
-                      height: 1.15,
-
-                      fontWeight: FontWeight.w800,
-
-                      fontFamily: 'Inter',
-
-                      color: Color(0xFF0B2B16),
-                    ),
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  const Text(
-                    'Creating personalized insights\n'
-                    'based on your financial goal',
-
-                    textAlign: TextAlign.center,
-
-                    style: TextStyle(
-                      color: Color(0xFF667085),
-                      fontFamily: 'Inter',
-                      height: 1.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 35),
-
-                  Container(
-                    padding: const EdgeInsets.all(20),
-
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-
-                      borderRadius: BorderRadius.circular(24),
-
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-
-                          blurRadius: 24,
-
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-
-                    child: Column(
-                      children: [
-                        // Progress bar
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-
-                          child: LinearProgressIndicator(
-                            value: progress,
-
-                            minHeight: 10,
-
-                            color: const Color(0xFF0B2B16),
-
-                            backgroundColor: const Color(0xFFE8F2E9),
-                          ),
-                        ),
-
-                        const SizedBox(height: 25),
-
-                        AnalysisItem(
-                          text: 'Income pattern',
-                          done: progress > .2,
-                        ),
-
-                        AnalysisItem(
-                          text: 'Spending habit',
-                          done: progress > .5,
-                        ),
-
-                        AnalysisItem(
-                          text: 'Goal feasibility',
-
-                          done: progress > .8,
-                        ),
-                        if (errorMessage != null) ...[
-                          const SizedBox(height: 8),
+                          // TITLE
                           Text(
-                            errorMessage!,
-                            style: const TextStyle(color: Colors.red),
+                            hasError
+                                ? 'Unable to complete\nanalysis'
+                                : completed
+                                ? 'Your financial\nplan is ready!'
+                                : 'Analyzing your\nfinancial profile',
+
+                            textAlign: TextAlign.center,
+
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF52675A),
+                              letterSpacing: -0.7,
+                              height: 1.25,
+                            ),
                           ),
-                          const SizedBox(height: 8),
-                          ElevatedButton(
-                            onPressed: loading ? null : startAnalysis,
-                            child: const Text('Coba lagi'),
+
+                          const SizedBox(height: 14),
+
+                          // DESCRIPTION
+                          Text(
+                            hasError
+                                ? 'We could not complete your financial analysis. Please try again.'
+                                : completed
+                                ? 'Preparing your personalized dashboard.'
+                                : 'Our AI is analyzing your goals, habits, and financial data to create your personalized plan.',
+
+                            textAlign: TextAlign.center,
+
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.6,
+                              color: Color(0xFF68756D),
+                            ),
                           ),
+
+                          const SizedBox(height: 28),
+
+                          // ANALYSIS CARD
+                          Container(
+                            width: double.infinity,
+
+                            padding: const EdgeInsets.all(18),
+
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.75),
+
+                              borderRadius: BorderRadius.circular(22),
+
+                              border: Border.all(color: Colors.white),
+
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0D0C3C31),
+                                  blurRadius: 20,
+                                  offset: Offset(0, 6),
+                                ),
+                              ],
+                            ),
+
+                            child: Column(
+                              children: [
+                                AnalysisItem(
+                                  text: 'Understanding income patterns',
+                                  done: completed,
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                AnalysisItem(
+                                  text: 'Analyzing spending habits',
+                                  done: completed,
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                AnalysisItem(
+                                  text: 'Evaluating financial goals',
+                                  done: completed,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 28),
+
+                          // LOADING PROGRESS
+                          if (!hasError) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+
+                              child: LinearProgressIndicator(
+                                value: completed ? 1.0 : null,
+
+                                minHeight: 6,
+                                color: AppColors.emerald,
+                                backgroundColor: AppColors.mint,
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            Text(
+                              completed
+                                  ? 'Analysis completed'
+                                  : 'Analyzing your profile...',
+
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.emerald,
+                              ),
+                            ),
+                          ],
+
+                          // ERROR STATE
+                          if (hasError) ...[
+                            Container(
+                              width: double.infinity,
+
+                              padding: const EdgeInsets.all(14),
+
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFCE5EB),
+
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+
+                              child: const Text(
+                                'Analysis is currently unavailable. Check your connection and try again.',
+
+                                textAlign: TextAlign.center,
+
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.5,
+                                  color: Color(0xFFB74562),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+
+                              child: FilledButton(
+                                onPressed: loading ? null : startAnalysis,
+
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+
+                                  foregroundColor: Colors.white,
+
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+
+                                child: const Text('Try Again'),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  // GLOWING ORB
+  Widget _buildGlowingOrb() {
+    return ScaleTransition(
+      scale: _orbAnimation,
+
+      child: Container(
+        width: 150,
+        height: 150,
+
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+
+          gradient: const RadialGradient(
+            colors: [
+              Color(0xFF91B79D),
+              Color(0xFFB1D0B9),
+              Color(0xFFD8EADB),
+              Color(0xFF8BB298),
+              Color(0xFFC4DFC8),
+            ],
+
+            stops: [0.0, 0.40, 0.65, 0.80, 1.0],
+          ),
+
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF91BD9F).withValues(alpha: 0.45),
+
+              blurRadius: 45,
+              spreadRadius: 12,
+            ),
+
+            BoxShadow(
+              color: AppColors.mint.withValues(alpha: 0.65),
+
+              blurRadius: 65,
+              spreadRadius: 18,
+            ),
+          ],
+        ),
+
+        child: const Icon(
+          Icons.auto_awesome_rounded,
+          size: 72,
+          color: Colors.white,
+        ),
       ),
     );
   }
@@ -299,37 +386,43 @@ class AnalysisItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+    return Row(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
 
-      padding: const EdgeInsets.all(14),
+          width: 28,
+          height: 28,
 
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F9F7),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
 
-        borderRadius: BorderRadius.circular(14),
-      ),
-
-      child: Row(
-        children: [
-          Icon(
-            done ? Icons.check_circle : Icons.circle_outlined,
-
-            color: done ? const Color(0xFF28B446) : const Color(0xFFD0D5DD),
+            color: done ? AppColors.mint : const Color(0xFFE8F0E9),
           ),
 
-          const SizedBox(width: 12),
+          child: Icon(
+            done ? Icons.check_rounded : Icons.circle_outlined,
 
-          Text(
+            size: 15,
+
+            color: done ? AppColors.emerald : const Color(0xFF9DBDA5),
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: Text(
             text,
+
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
-              color: Color(0xFF0B2B16),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF52675A),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
