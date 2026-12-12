@@ -141,15 +141,38 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
               CelenganceHeader(
                 name: widget.name,
                 backgroundColor: Colors.transparent,
+                showBell: false,
               ),
 
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
 
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
+
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(32),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          width: 0.8,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0D0C3C31),
+                            blurRadius: 20,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,11 +181,11 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                           // STEP INDICATOR
                           const Text(
                             'Step 2 of 3',
-
                             style: TextStyle(
+                              fontFamily: 'Inter',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
+                              color: AppColors.primary,
                             ),
                           ),
 
@@ -173,17 +196,16 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                               3,
                               (index) => Expanded(
                                 child: Container(
-                                  height: 6,
+                                  height: 4,
 
                                   margin: EdgeInsets.only(
-                                    right: index == 2 ? 0 : 5,
+                                    right: index == 2 ? 0 : 6,
                                   ),
 
                                   decoration: BoxDecoration(
                                     color: index < 2
-                                        ? const Color(0xFF82998A)
-                                        : AppColors.border,
-
+                                        ? AppColors.primary
+                                        : const Color(0xFFE8EEE9),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                 ),
@@ -198,28 +220,31 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                             'Your Financial\nProfile',
 
                             style: TextStyle(
+                              fontFamily: 'Inter',
                               fontSize: 28,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.primary,
-                              letterSpacing: -0.6,
+                              letterSpacing: -0.3,
                               height: 1.25,
                             ),
                           ),
 
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
 
                           const Text(
                             'Tell us about your finances so our AI '
                             'can create a personalized financial strategy.',
 
                             style: TextStyle(
-                              fontSize: 13,
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
                               color: AppColors.textSecondary,
-                              height: 1.6,
+                              height: 1.5,
                             ),
                           ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 22),
 
                           // FINANCIAL HEALTH SCORE
                           Container(
@@ -374,67 +399,76 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                           // NAVIGATION
                           Row(
                             children: [
-                              OutlinedButton(
-                                onPressed: () => Navigator.maybePop(context),
-
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
-
-                                  side: BorderSide(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.70,
+                              // BACK BUTTON
+                              SizedBox(
+                                width: 80,
+                                height: 48,
+                                child: OutlinedButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    side: BorderSide(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.70,
+                                      ),
+                                      width: 1.0,
                                     ),
-                                    width: 1.0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    padding: EdgeInsets.zero,
                                   ),
-
-                                  minimumSize: const Size(80, 48),
-                                  padding: EdgeInsets.zero,
-
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                ),
-
-                                child: const Text(
-                                  'Back',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.primary,
+                                  child: const Text(
+                                    'Back',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               ),
 
                               const Spacer(),
 
-                              ElevatedButton(
-                                onPressed: _loading ? null : submitProfile,
-
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-
-                                  minimumSize: const Size(96, 46),
-
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
+                              // NEXT BUTTON
+                              SizedBox(
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: _loading ? null : submitProfile,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
                                   ),
-                                ),
-
-                                child: _loading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
+                                  child: _loading
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text(
+                                          'Next →',
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
                                         ),
-                                      )
-                                    : const Text('Next →'),
+                                ),
                               ),
                             ],
                           ),

@@ -202,28 +202,174 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Atur nominal · $goalName'),
+          backgroundColor: const Color(0xFFF8FAF8),
+          surfaceTintColor: Colors.transparent,
+          elevation: 8,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 24, 22, 6),
+          contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
+
+          title: const Text(
+            'Set Allocation',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0B2B16),
+              letterSpacing: -0.3,
+            ),
+          ),
+
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Remaining savings pool after other goals: '
-                'Rp${_rupiah(maxSavingsAllocation)}',
+                goalName,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF68756D),
+                ),
               ),
-              const SizedBox(height: 6),
-              Text('Remaining goal target: Rp${_rupiah(maxGoalAmount)}'),
-              const SizedBox(height: 14),
+
+              const SizedBox(height: 16),
+
+              // ALLOCATION INFORMATION
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF3EC),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Remaining Savings Pool',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              color: Color(0xFF68756D),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          'Rp${_rupiah(maxSavingsAllocation)}',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0B2B16),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Remaining Goal Target',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              color: Color(0xFF68756D),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          'Rp${_rupiah(maxGoalAmount)}',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0B2B16),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              // ALLOCATION INPUT
               TextField(
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF1A241D),
+                ),
                 decoration: InputDecoration(
                   labelText: 'Allocation Amount',
+                  labelStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: Color(0xFF68756D),
+                  ),
                   prefixText: 'Rp ',
-                  helperText: 'Maximum Rp${_rupiah(maxAllowed)}',
+                  prefixStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0B2B16),
+                  ),
+                  helperText: 'Maximum available: Rp${_rupiah(maxAllowed)}',
+                  helperStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    color: Color(0xFF68756D),
+                  ),
                   errorText: inputError,
+                  errorStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFDCE4DE)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF0B2B16),
+                      width: 1.3,
+                    ),
+                  ),
+                  errorBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Colors.redAccent),
+                  ),
+                  focusedErrorBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: Colors.redAccent,
+                      width: 1.3,
+                    ),
+                  ),
                 ),
                 onChanged: (value) {
                   final parsed = int.tryParse(value);
@@ -240,20 +386,38 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               ),
             ],
           ),
+
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF0B2B16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
+
             FilledButton(
               onPressed: () {
                 final parsed = int.tryParse(controller.text.trim());
+
                 if (parsed == null) {
                   setDialogState(
                     () => inputError = 'Please enter an amount. Use 0 to remove the allocation.',
                   );
                   return;
                 }
+
                 if (parsed > maxSavingsAllocation) {
                   setDialogState(
                     () => inputError =
@@ -261,6 +425,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                   );
                   return;
                 }
+
                 if (parsed > maxGoalAmount) {
                   setDialogState(
                     () => inputError =
@@ -268,9 +433,29 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                   );
                   return;
                 }
+
                 Navigator.pop(dialogContext, parsed);
               },
-              child: const Text('Apply'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0B2B16),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Apply',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -821,25 +1006,102 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (dialogContext) => AlertDialog(
-                                  title: const Text('Delete Goal?'),
-                                  content: Text(
-                                    'Goal "${goal.name}" and its related allocation '
-                                    'contributions will be deleted.',
+                                  backgroundColor: Colors.white,
+                                  elevation: 0,
+                                  insetPadding: const EdgeInsets.symmetric(
+                                    horizontal: 28,
                                   ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  titlePadding: const EdgeInsets.fromLTRB(
+                                    22,
+                                    20,
+                                    22,
+                                    8,
+                                  ),
+                                  contentPadding: const EdgeInsets.fromLTRB(
+                                    22,
+                                    0,
+                                    22,
+                                    8,
+                                  ),
+                                  actionsPadding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    16,
+                                  ),
+
+                                  title: const Text(
+                                    'Delete Goal?',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+
+                                  content: SizedBox(
+                                    width: 300,
+                                    child: Text(
+                                      'Goal "${goal.name}" and its related allocation '
+                                      'contributions will be deleted.',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        height: 1.5,
+                                        color: Color(0xFF68756D),
+                                      ),
+                                    ),
+                                  ),
+
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(dialogContext, false),
-                                      child: const Text('Cancel'),
+                                      child: const Text(
+                                        'Cancel',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
                                     ),
+
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(dialogContext, true),
-                                      child: const Text('Delete'),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppColors.error,
+                                        foregroundColor: Colors.white,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 22,
+                                          vertical: 12,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Delete',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
                               );
+
                               if (confirmed != true) return;
                               try {
                                 await ref
@@ -893,19 +1155,94 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                 context: context,
                                 builder: (ctx) => StatefulBuilder(
                                   builder: (ctx, setDialogState) => AlertDialog(
-                                    title: const Text('Edit goal'),
+                                    backgroundColor: const Color(0xFFF8FAF8),
+                                    surfaceTintColor: Colors.transparent,
+                                    elevation: 8,
+                                    insetPadding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
+                                    titlePadding: const EdgeInsets.fromLTRB(
+                                      22,
+                                      24,
+                                      22,
+                                      8,
+                                    ),
+                                    contentPadding: const EdgeInsets.fromLTRB(
+                                      22,
+                                      8,
+                                      22,
+                                      12,
+                                    ),
+                                    actionsPadding: const EdgeInsets.fromLTRB(
+                                      22,
+                                      4,
+                                      22,
+                                      20,
+                                    ),
+
+                                    title: const Text(
+                                      'Edit Goal',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0B2B16),
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+
                                     content: SizedBox(
                                       width: 300,
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
+                                          // GOAL NAME
                                           TextField(
                                             controller: controllerName,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Goal name',
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              color: Color(0xFF1A241D),
+                                            ),
+                                            decoration: InputDecoration(
+                                              labelText: 'Goal Name',
+                                              labelStyle: const TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 12,
+                                                color: Color(0xFF68756D),
+                                              ),
+                                              filled: true,
+                                              fillColor: Colors.white,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 16,
+                                                  ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFFDCE4DE),
+                                                ),
+                                              ),
+                                              focusedBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFF0B2B16),
+                                                  width: 1.3,
+                                                ),
+                                              ),
                                             ),
                                           ),
+
                                           const SizedBox(height: 12),
+
+                                          // TARGET AMOUNT
                                           TextField(
                                             controller: controllerTarget,
                                             keyboardType: TextInputType.number,
@@ -913,12 +1250,51 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                               FilteringTextInputFormatter
                                                   .digitsOnly,
                                             ],
-                                            decoration: const InputDecoration(
-                                              labelText: 'Target amount',
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              color: Color(0xFF1A241D),
+                                            ),
+                                            decoration: InputDecoration(
+                                              labelText: 'Target Amount',
+                                              labelStyle: const TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 12,
+                                                color: Color(0xFF68756D),
+                                              ),
+                                              filled: true,
+                                              fillColor: Colors.white,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 16,
+                                                  ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFFDCE4DE),
+                                                ),
+                                              ),
+                                              focusedBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFF0B2B16),
+                                                  width: 1.3,
+                                                ),
+                                              ),
                                             ),
                                           ),
+
                                           const SizedBox(height: 12),
+
+                                          // TARGET DATE
                                           InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
                                             onTap: () async {
                                               final picked =
                                                   await showDatePicker(
@@ -932,26 +1308,58 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                                           ),
                                                         ),
                                                   );
+
                                               if (picked != null) {
                                                 setDialogState(
                                                   () => selectedDate = picked,
                                                 );
                                               }
                                             },
-                                            child: Padding(
+                                            child: Container(
+                                              width: double.infinity,
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    vertical: 10,
+                                                    horizontal: 14,
+                                                    vertical: 16,
                                                   ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFDCE4DE,
+                                                  ),
+                                                ),
+                                              ),
                                               child: Row(
                                                 children: [
                                                   const Icon(
                                                     Icons
                                                         .calendar_today_outlined,
+                                                    size: 19,
+                                                    color: Color(0xFF0B2B16),
                                                   ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Text(
+                                                      '${selectedDate.day.toString().padLeft(2, '0')}/'
+                                                      '${selectedDate.month.toString().padLeft(2, '0')}/'
+                                                      '${selectedDate.year}',
+                                                      style: const TextStyle(
+                                                        fontFamily: 'Inter',
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        color: Color(
+                                                          0xFF1A241D,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const Icon(
+                                                    Icons.expand_more_rounded,
+                                                    color: Color(0xFF68756D),
                                                   ),
                                                 ],
                                               ),
@@ -960,16 +1368,57 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                         ],
                                       ),
                                     ),
+
                                     actions: [
                                       TextButton(
                                         onPressed: () =>
                                             Navigator.pop(ctx, false),
-                                        child: const Text('Cancel'),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(
+                                            0xFF0B2B16,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 12,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Cancel',
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
                                       ),
+
                                       FilledButton(
                                         onPressed: () =>
                                             Navigator.pop(ctx, true),
-                                        child: const Text('Save'),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFF0B2B16,
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 22,
+                                            vertical: 12,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Save',
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1372,11 +1821,12 @@ class GoalProgressScreen extends StatelessWidget {
 
                       const SizedBox(width: 8),
 
-                      Flexible(
+                      Expanded(
                         child: Text(
                           'Rp${_rupiah(remaining)} remaining',
                           textAlign: TextAlign.end,
-
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 10,

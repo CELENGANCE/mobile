@@ -367,10 +367,10 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      borderRadius: BorderRadius.circular(15),
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: const Color(0xFFD0D0D0),
-                                        width: 1.6,
+                                        color: AppColors.border,
+                                        width: 1,
                                       ),
                                     ),
                                     alignment: Alignment.centerLeft,

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 
 import '../providers/app_providers.dart';
 import '../services/api_service.dart';
@@ -49,14 +50,17 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
   List<TransactionItem> get _filteredTransactions {
     final query = _searchController.text.toLowerCase().trim();
     final transactions = ref.watch(transactionsProvider);
+
     return transactions
         .where((item) {
           final matchesSearch = '${item.name} ${item.category}'
               .toLowerCase()
               .contains(query);
+
           final matchesCategory =
               _selectedCategory == 'All Categories' ||
               item.category == _selectedCategory;
+
           return matchesSearch && matchesCategory;
         })
         .toList()
@@ -222,51 +226,180 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
         throw Exception('No camera is available in this browser.');
       }
 
+      final selectedCamera = cameras.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+
       final cameraController = CameraController(
-        cameras.first,
-        ResolutionPreset.medium,
+        selectedCamera,
+        ResolutionPreset.high,
         enableAudio: false,
       );
+
       controller = cameraController;
       await cameraController.initialize();
       if (!sheetContext.mounted) return;
 
       final capturedImage = await showDialog<XFile>(
         context: sheetContext,
-        builder: (cameraContext) => AlertDialog(
-          title: const Text('Capture Receipt'),
-          content: SizedBox(
-            width: 560,
-            child: AspectRatio(
-              aspectRatio: cameraController.value.aspectRatio,
-              child: CameraPreview(cameraController),
+        builder: (cameraContext) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Container(
+            width: 340,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x18000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // HEADER
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.softPink,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(
+                        Icons.receipt_long_rounded,
+                        color: Color(0xFFC65C70),
+                        size: 21,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Capture Receipt',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Position your receipt inside the frame',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 18),
+
+                // CAMERA PREVIEW
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: double.infinity,
+                    color: const Color(0xFFEAF0EC),
+                    child: AspectRatio(
+                      aspectRatio: cameraController.value.aspectRatio,
+                      child: CameraPreview(cameraController),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // ACTION BUTTONS
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(cameraContext);
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 6),
+
+                    FilledButton.icon(
+                      onPressed: () async {
+                        try {
+                          final image = await cameraController.takePicture();
+
+                          if (cameraContext.mounted) {
+                            Navigator.pop(cameraContext, image);
+                          }
+                        } catch (error) {
+                          if (!cameraContext.mounted) return;
+
+                          ScaffoldMessenger.of(cameraContext).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to capture photo: $error'),
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                      label: const Text('Take Photo'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 12,
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(cameraContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.icon(
-              onPressed: () async {
-                try {
-                  final image = await cameraController.takePicture();
-                  if (cameraContext.mounted) {
-                    Navigator.pop(cameraContext, image);
-                  }
-                } catch (error) {
-                  if (!cameraContext.mounted) return;
-                  ScaffoldMessenger.of(cameraContext).showSnackBar(
-                    SnackBar(content: Text('Failed to capture photo: $error')),
-                  );
-                }
-              },
-              icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('Take Photo'),
-            ),
-          ],
         ),
       );
+
       if (capturedImage != null) {
         final previewBytes = await capturedImage.readAsBytes();
 
@@ -389,52 +522,68 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     ValueChanged<String> onChanged, {
     bool enabled = true,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Transaction Type',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: 'Income',
-              label: Text('Income'),
-              icon: Icon(Icons.south_west_rounded, size: 16),
-            ),
-            ButtonSegment(
-              value: 'Expenses',
-              label: Text('Expenses'),
-              icon: Icon(Icons.north_east_rounded, size: 16),
-            ),
-          ],
-          selected: {type},
-          onSelectionChanged: enabled
-              ? (values) => onChanged(values.first)
-              : null,
-          style: ButtonStyle(
-            textStyle: const WidgetStatePropertyAll(
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-            foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? (type == 'Income' ? AppColors.mint : AppColors.softPink)
-                  : AppColors.surface,
-            ),
-            side: const WidgetStatePropertyAll(
-              BorderSide(color: AppColors.border),
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Transaction Type',
+            textAlign: TextAlign.left,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
             ),
           ),
-        ),
-      ],
+
+          const SizedBox(height: 7),
+
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: 'Income',
+                  label: Text('Income'),
+                  icon: Icon(Icons.south_west_rounded, size: 16),
+                ),
+                ButtonSegment(
+                  value: 'Expenses',
+                  label: Text('Expenses'),
+                  icon: Icon(Icons.north_east_rounded, size: 16),
+                ),
+              ],
+              selected: {type},
+              onSelectionChanged: enabled
+                  ? (values) => onChanged(values.first)
+                  : null,
+              style: ButtonStyle(
+                textStyle: const WidgetStatePropertyAll(
+                  TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                foregroundColor: const WidgetStatePropertyAll(
+                  AppColors.primary,
+                ),
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? (type == 'Income' ? AppColors.mint : AppColors.softPink)
+                      : AppColors.surface,
+                ),
+                side: const WidgetStatePropertyAll(
+                  BorderSide(color: AppColors.border),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -500,15 +649,23 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                             Text(
                               'Add Transaction',
                               style: TextStyle(
+                                fontFamily: 'Inter',
                                 fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: _forest,
+                                letterSpacing: -0.3,
                               ),
                             ),
                             SizedBox(height: 3),
                             Text(
                               'Record your income and expenses to stay on track.',
-                              style: TextStyle(fontSize: 10.5, color: _muted),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: _muted,
+                                height: 1.4,
+                              ),
                             ),
                           ],
                         ),
@@ -558,7 +715,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                                         ),
                             icon: const Icon(
                               Icons.camera_alt_outlined,
-                              size: 18,
+                              size: 16,
                             ),
                             label: const Text('Take Photo'),
                             style: OutlinedButton.styleFrom(
@@ -567,11 +724,18 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                               ),
-                              textStyle: const TextStyle(fontSize: 11),
-                              minimumSize: const Size(0, 46),
-                              side: BorderSide.none,
+                              textStyle: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              minimumSize: const Size(0, 44),
+                              side: const BorderSide(
+                                color: Color(0xFFDCE4DE),
+                                width: 1,
+                              ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                           ),
@@ -595,7 +759,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                                   ),
                             icon: const Icon(
                               Icons.folder_open_outlined,
-                              size: 18,
+                              size: 16,
                             ),
                             label: const Text('Upload Receipt'),
                             style: OutlinedButton.styleFrom(
@@ -657,25 +821,31 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                     enabled: !isSaving && !isScanningReceipt,
                   ),
                   const SizedBox(height: 11),
+
                   DropdownButtonFormField<String>(
                     key: ValueKey(category),
                     initialValue: category,
+                    isExpanded: true,
+                    iconSize: 18,
                     decoration: _fieldDecoration(
                       'Category',
                       icon: Icons.category_outlined,
                     ),
-                    items: _categories
-                        .skip(1)
-                        .map(
-                          (item) =>
-                              DropdownMenuItem(value: item, child: Text(item)),
-                        )
-                        .toList(),
-                    onChanged: isSaving || isScanningReceipt
-                        ? null
-                        : (value) =>
-                              setSheetState(() => category = value ?? category),
+                    items: _categories.skip(1).map((item) {
+                      return DropdownMenuItem<String>(
+                        value: item,
+                        child: Text(item),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setSheetState(() {
+                          category = value;
+                        });
+                      }
+                    },
                   ),
+
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: isSaving || isScanningReceipt
@@ -808,195 +978,221 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
   Future<void> _showEditTransaction(TransactionItem item) async {
     _nameController.text = item.name;
     _amountController.text = item.amount.toString();
+
     var category = item.category;
     var type = item.type == 'income'
         ? _transactionTypes[0]
         : _transactionTypes[1];
-    final updated = await showModalBottomSheet<bool>(
+
+    final availableCategories = <String>{
+      ..._categories.skip(1),
+      item.category,
+    }.toList();
+
+    final updated = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFFFDFDFB),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+
+          title: const Text(
+            'Edit Transaction',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
             ),
+          ),
+
+          content: SizedBox(
+            width: 300,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 34,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD4DDD6),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.softPink,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.edit_outlined,
-                        color: Color.fromARGB(255, 191, 212, 189),
-                        size: 21,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Edit Transaction',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Update your transaction details',
-                            style: TextStyle(fontSize: 10.5, color: _muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 15),
                 TextField(
                   controller: _nameController,
-                  decoration: _fieldDecoration(
-                    'Transaction Name',
-                    icon: Icons.edit_note_rounded,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: AppColors.primary,
                   ),
+                  decoration:
+                      _fieldDecoration(
+                        'Transaction Name',
+                        icon: Icons.edit_note_rounded,
+                      ).copyWith(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                      ),
                 ),
-                const SizedBox(height: 11),
+
+                const SizedBox(height: 12),
+
                 TextField(
                   controller: _amountController,
                   keyboardType: TextInputType.number,
-                  decoration: _fieldDecoration(
-                    'Amount',
-                    icon: Icons.payments_outlined,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: AppColors.primary,
                   ),
-                ),
-                const SizedBox(height: 11),
-                _typeSelector(
-                  type,
-                  (value) => setSheetState(() => type = value),
-                ),
-                const SizedBox(height: 11),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(_selectedCategory),
-                  initialValue: _selectedCategory,
-                  decoration: _fieldDecoration(
-                    'Category',
-                    icon: Icons.category_outlined,
-                  ),
-                  items: _categories
-                      .skip(1)
-                      .map(
-                        (item) =>
-                            DropdownMenuItem(value: item, child: Text(item)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setSheetState(() => category = value ?? category),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () async {
-                    final amount = int.tryParse(
-                      _amountController.text
-                          .replaceAll('.', '')
-                          .replaceAll(',', ''),
-                    );
-                    if (_nameController.text.trim().isEmpty ||
-                        amount == null ||
-                        amount <= 0) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Please fill in the transaction name and amount correctly',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    try {
-                      await ref
-                          .read(transactionsProvider.notifier)
-                          .updateTransaction(
-                            id: item.id,
-                            name: _nameController.text.trim(),
-                            amount: amount,
-                            category: category,
-                            type: type == 'Income' ? 'income' : 'expense',
-                          );
-                      if (!mounted) return;
-                      if (context.mounted) Navigator.pop(context, true);
-                    } catch (error) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            error.toString().replaceFirst('Exception: ', ''),
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _forest,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: const Size(double.infinity, 48),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.check_rounded, size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'Save Changes',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                  decoration:
+                      _fieldDecoration(
+                        'Amount',
+                        icon: Icons.payments_outlined,
+                      ).copyWith(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
                         ),
                       ),
-                    ],
-                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                _typeSelector(
+                  type,
+                  (value) => setDialogState(() => type = value),
+                ),
+
+                const SizedBox(height: 12),
+
+                DropdownButtonFormField<String>(
+                  key: ValueKey(category),
+                  initialValue: category,
+                  isExpanded: true,
+                  decoration:
+                      _fieldDecoration(
+                        'Category',
+                        icon: Icons.category_outlined,
+                      ).copyWith(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                      ),
+                  items: availableCategories.map((item) {
+                    return DropdownMenuItem<String>(
+                      value: item,
+                      child: Text(
+                        item,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => category = value);
+                    }
+                  },
                 ),
               ],
             ),
           ),
+
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+
+            FilledButton(
+              onPressed: () async {
+                final amount = int.tryParse(_amountController.text.trim());
+
+                if (_nameController.text.trim().isEmpty ||
+                    amount == null ||
+                    amount <= 0) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Please fill in the transaction name and amount correctly',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                try {
+                  await ref
+                      .read(transactionsProvider.notifier)
+                      .updateTransaction(
+                        id: item.id,
+                        name: _nameController.text.trim(),
+                        amount: amount,
+                        category: category,
+                        type: type == 'Income' ? 'income' : 'expense',
+                      );
+
+                  if (!dialogContext.mounted) return;
+
+                  Navigator.pop(dialogContext, true);
+                } catch (error) {
+                  if (!dialogContext.mounted) return;
+
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        error.toString().replaceFirst('Exception: ', ''),
+                      ),
+                    ),
+                  );
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Save',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
-    if (updated == true && mounted) setState(() {});
+
+    if (updated == true && mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _deleteTransaction(int id) async {
@@ -1004,68 +1200,69 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
-        contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+        contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        title: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFEEF2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                color: Color(0xFFC65C70),
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 11),
-            const Expanded(
-              child: Text(
-                'Delete Transaction?',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF26372D),
-                ),
-              ),
-            ),
-          ],
+
+        title: const Text(
+          'Delete Transaction?',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
         ),
-        content: const Text(
-          'Are you sure you want to delete this transaction? This action cannot be undone.',
-          style: TextStyle(fontSize: 11, height: 1.5, color: _muted),
+
+        content: const SizedBox(
+          width: 300,
+          child: Text(
+            'Are you sure you want to delete this transaction? '
+            'This action cannot be undone.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              height: 1.5,
+              color: Color(0xFF68756D),
+            ),
+          ),
         ),
+
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            style: TextButton.styleFrom(
-              foregroundColor: _muted,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            ),
             child: const Text(
               'Cancel',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
             ),
           ),
+
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
             child: const Text(
               'Delete',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -1184,6 +1381,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     final amountColor = isIncome ? AppColors.emerald : const Color(0xFFC65C70);
 
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 13, 4, 13),
 
@@ -1253,7 +1451,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           const SizedBox(width: 8),
 
           // TRANSACTION AMOUNT
-          Flexible(
+          Expanded(
             flex: 2,
 
             child: FittedBox(
@@ -1273,72 +1471,71 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           ),
 
           // EDIT & DELETE MENU
-          PopupMenuButton<String>(
-            tooltip: 'Transaction Options',
-
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
-
-            icon: const Icon(Icons.more_vert_rounded, color: _muted, size: 20),
-
-            color: Colors.white,
-            elevation: 4,
-
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: PopupMenuButton<String>(
+              tooltip: 'Transaction Options',
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              icon: const Icon(Icons.more_vert_rounded, color: _muted),
+              color: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              onSelected: (value) {
+                if (value == 'edit') {
+                  _showEditTransaction(item);
+                } else if (value == 'delete') {
+                  _deleteTransaction(item.id);
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem<String>(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Edit Transaction',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.error,
+                        size: 18,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Delete Transaction',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-
-            onSelected: (value) {
-              if (value == 'edit') {
-                _showEditTransaction(item);
-              } else if (value == 'delete') {
-                _deleteTransaction(item.id);
-              }
-            },
-
-            itemBuilder: (context) => [
-              const PopupMenuItem<String>(
-                value: 'edit',
-
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.edit_outlined,
-                      color: AppColors.primary,
-                      size: 18,
-                    ),
-
-                    SizedBox(width: 10),
-
-                    Text(
-                      'Edit Transaction',
-                      style: TextStyle(fontSize: 12, color: AppColors.primary),
-                    ),
-                  ],
-                ),
-              ),
-
-              const PopupMenuItem<String>(
-                value: 'delete',
-
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppColors.error,
-                      size: 18,
-                    ),
-
-                    SizedBox(width: 10),
-
-                    Text(
-                      'Delete Transaction',
-                      style: TextStyle(fontSize: 12, color: AppColors.error),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -1348,6 +1545,12 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
   @override
   Widget build(BuildContext context) {
     final transactions = ref.watch(transactionsProvider);
+
+    final filterCategories = <String>{
+      'All Categories',
+      ..._categories.skip(1),
+      ...transactions.map((item) => item.category),
+    }.toList();
 
     final totalIncome = transactions
         .where((item) => item.type == 'income')
@@ -1522,9 +1725,19 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                     ),
                   ],
                 ),
+
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedCategory,
+                  isExpanded: true,
+                  iconSize: 18,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.primary,
+                  ),
                   decoration: _fieldDecoration('Category').copyWith(
+                    isDense: true,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -1532,27 +1745,26 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                     fillColor: Colors.transparent,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 13,
-                      vertical: 14,
+                      vertical: 6,
                     ),
                   ),
-                  items: _categories
-                      .map(
-                        (item) => DropdownMenuItem(
-                          value: item,
-                          child: Text(
-                            item,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF526259),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                  items: filterCategories.map((item) {
+                    return DropdownMenuItem<String>(
+                      value: item,
+                      child: Text(
+                        item,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
                         ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(
-                    () => _selectedCategory = value ?? _selectedCategory,
-                  ),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedCategory = value ?? 'All Categories';
+                    });
+                  },
                 ),
               ),
               const SizedBox(height: 21),

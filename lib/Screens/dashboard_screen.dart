@@ -1837,20 +1837,37 @@ class _ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<_ProfileScreen> {
+  static const Color _forest = Color(0xFF0B2B16);
+  static const Color _green = Color(0xFF315D43);
+  static const Color _muted = Color(0xFF849087);
+  static const Color _border = Color(0xFFE8EDE9);
+  static const Color _mint = Color(0xFFEAF3ED);
+  static const Color _pink = Color(0xFFF5A2B6);
+  static const Color _pinkLight = Color(0xFFFFF0F3);
+
+  // ============================================================
+  // EDIT FINANCIAL PROFILE
+  // ============================================================
+
   Future<void> _editFinancialProfile() async {
     final profile = widget.financialProfile ?? {};
+
     final incomeController = TextEditingController(
       text: _financialAmountInput(profile['income']),
     );
+
     final dailyExpenseController = TextEditingController(
       text: _financialAmountInput(profile['daily_expense']),
     );
+
     final biggestExpenseController = TextEditingController(
       text: profile['biggest_expense']?.toString() ?? '',
     );
+
     final habitController = TextEditingController(
       text: profile['consumption_habit']?.toString() ?? '',
     );
+
     final formKey = GlobalKey<FormState>();
     var saving = false;
 
@@ -1858,55 +1875,97 @@ class _ProfileScreenState extends State<_ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Edit perilaku keuangan'),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _behaviorInput(
-                    controller: incomeController,
-                    label: 'Monthly income (Rp)',
-                    validator: _validateAmount,
-                  ),
-                  const SizedBox(height: 12),
-                  _behaviorInput(
-                    controller: dailyExpenseController,
-                    label: 'Pengeluaran harian (Rp)',
-                    validator: _validateAmount,
-                  ),
-                  const SizedBox(height: 12),
-                  _behaviorInput(
-                    controller: biggestExpenseController,
-                    label: 'Pengeluaran terbesar',
-                    validator: _validateRequiredText,
-                    maxLength: 150,
-                  ),
-                  const SizedBox(height: 12),
-                  _behaviorInput(
-                    controller: habitController,
-                    label: 'Kebiasaan belanja',
-                    validator: _validateRequiredText,
-                    maxLines: 2,
-                    maxLength: 255,
-                  ),
-                ],
+          backgroundColor: Colors.white,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+
+          title: const Text(
+            'Edit Financial Profile',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _forest,
+              letterSpacing: -0.4,
+            ),
+          ),
+
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _behaviorInput(
+                      controller: incomeController,
+                      label: 'Monthly Income (Rp)',
+                      validator: _validateAmount,
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _behaviorInput(
+                      controller: dailyExpenseController,
+                      label: 'Daily Expense (Rp)',
+                      validator: _validateAmount,
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _behaviorInput(
+                      controller: biggestExpenseController,
+                      label: 'Biggest Expense',
+                      validator: _validateRequiredText,
+                      maxLength: 150,
+                    ),
+
+                    const SizedBox(height: 13),
+
+                    _behaviorInput(
+                      controller: habitController,
+                      label: 'Spending Habit',
+                      validator: _validateRequiredText,
+                      maxLines: 2,
+                      maxLength: 255,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _forest,
+                ),
+              ),
             ),
+
             FilledButton(
               onPressed: saving
                   ? null
                   : () async {
                       if (!formKey.currentState!.validate()) return;
+
                       setDialogState(() => saving = true);
+
                       final monthlyIncome = int.parse(incomeController.text);
+
                       final dailyExpense = int.parse(
                         dailyExpenseController.text,
                       );
@@ -1918,7 +1977,9 @@ class _ProfileScreenState extends State<_ProfileScreen> {
                           biggestExpense: biggestExpenseController.text.trim(),
                           habit: habitController.text.trim(),
                         );
+
                         if (!mounted || !dialogContext.mounted) return;
+
                         widget.onFinancialProfileUpdated({
                           'income': monthlyIncome,
                           'daily_expense': dailyExpense,
@@ -1926,17 +1987,22 @@ class _ProfileScreenState extends State<_ProfileScreen> {
                               .trim(),
                           'consumption_habit': habitController.text.trim(),
                         });
+
                         Navigator.pop(dialogContext);
+
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Perilaku keuangan berhasil diperbarui',
+                              'Financial profile updated successfully.',
                             ),
+                            behavior: SnackBarBehavior.floating,
                           ),
                         );
                       } catch (error) {
                         if (!mounted || !dialogContext.mounted) return;
+
                         setDialogState(() => saving = false);
+
                         ScaffoldMessenger.of(dialogContext).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -1946,13 +2012,35 @@ class _ProfileScreenState extends State<_ProfileScreen> {
                         );
                       }
                     },
+              style: FilledButton.styleFrom(
+                backgroundColor: _forest,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
               child: saving
                   ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Text('Simpan'),
+                  : const Text(
+                      'Save Changes',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
           ],
         ),
@@ -1965,6 +2053,10 @@ class _ProfileScreenState extends State<_ProfileScreen> {
     habitController.dispose();
   }
 
+  // ============================================================
+  // DATA HELPERS
+  // ============================================================
+
   String _financialAmountInput(dynamic amount) {
     final parsed = num.tryParse(amount?.toString() ?? '');
     return parsed == null ? '' : parsed.round().toString();
@@ -1972,21 +2064,32 @@ class _ProfileScreenState extends State<_ProfileScreen> {
 
   String _financialAmountDisplay(dynamic amount) {
     final parsed = num.tryParse(amount?.toString() ?? '');
-    if (parsed == null) return 'Belum diatur';
-    return 'Rp${formatRupiah(parsed.round().toString())}';
+
+    if (parsed == null) return 'Not set';
+
+    return 'Rp ${formatRupiah(parsed.round().toString())}';
   }
 
   String? _validateAmount(String? value) {
     final amount = int.tryParse(value?.trim() ?? '');
-    if (amount == null) return 'Masukkan jumlah yang valid';
-    if (amount < 0) return 'Jumlah tidak boleh negatif';
+
+    if (amount == null) return 'Please enter a valid amount.';
+    if (amount < 0) return 'Amount cannot be negative.';
+
     return null;
   }
 
   String? _validateRequiredText(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Bagian ini wajib diisi';
+    if (value == null || value.trim().isEmpty) {
+      return 'This field is required.';
+    }
+
     return null;
   }
+
+  // ============================================================
+  // FORM INPUT
+  // ============================================================
 
   Widget _behaviorInput({
     required TextEditingController controller,
@@ -1995,348 +2098,794 @@ class _ProfileScreenState extends State<_ProfileScreen> {
     int maxLines = 1,
     int? maxLength,
   }) {
+    final isAmount = label.contains('(Rp)');
+
     return TextFormField(
       controller: controller,
-      keyboardType: label.contains('(Rp)') ? TextInputType.number : null,
-      inputFormatters: label.contains('(Rp)')
+      keyboardType: isAmount ? TextInputType.number : TextInputType.text,
+      inputFormatters: isAmount
           ? [FilteringTextInputFormatter.digitsOnly]
           : null,
       maxLines: maxLines,
       maxLength: maxLength,
       validator: validator,
-      decoration: InputDecoration(labelText: label),
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: _forest,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: '',
+        isDense: true,
+        labelStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          color: _muted,
+        ),
+        filled: true,
+        fillColor: const Color(0xFFF9FBF9),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(color: _border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(color: _forest, width: 1.3),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(color: Color(0xFFD95363)),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(color: Color(0xFFD95363), width: 1.3),
+        ),
+      ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final accountName = widget.name.trim();
-    final displayName = accountName.isEmpty
-        ? 'Pengguna Celengance'
-        : accountName;
-    final initial = accountName.isEmpty
-        ? 'C'
-        : accountName.substring(0, 1).toUpperCase();
+  // ============================================================
+  // SECTION HEADER
+  // ============================================================
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFE8EFEB),
-
-      appBar: CelenganceHeader(
-        name: widget.name,
-        backgroundColor: const Color(0xFFE8EFEB),
-      ),
-
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-        children: [
-          const Text(
-            'Profil keuangan',
-            style: TextStyle(
-              color: Color(0xFF435249),
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D073B20),
-                  blurRadius: 18,
-                  offset: Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDE8ED),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFF75D80),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        color: Color(0xFFF75D80),
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  displayName,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF0A280F),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                const Text(
-                  'Celengance User',
-                  style: TextStyle(
-                    color: Color(0xFF8A958E),
-                    fontSize: 8,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD9F3DF),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Text(
-                    'FINANCIAL PROFILE',
-                    style: TextStyle(
-                      color: Color(0xFF4B9A60),
-                      fontSize: 6.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          const Text(
-            'Financial Overview',
-            style: TextStyle(
-              color: Color(0xFF435249),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          _profileValue(
-            'Pendapatan bulan ini',
-            'Rp${formatRupiah(widget.income.toString())}',
-            Icons.account_balance_wallet_outlined,
-            const Color(0xFFE8F2EC),
-            const Color(0xFF3D6B50),
-          ),
-
-          const SizedBox(height: 9),
-
-          _profileValue(
-            'Pengeluaran bulan ini',
-            'Rp${formatRupiah(widget.expense.toString())}',
-            Icons.receipt_long_outlined,
-            const Color(0xFFFFEEF2),
-            const Color(0xFFF75D80),
-          ),
-
-          const SizedBox(height: 20),
-
-          Row(
+  Widget _sectionHeader(String title, {String? subtitle, Widget? action}) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text(
-                  'User behavior',
-                  style: TextStyle(
-                    color: Color(0xFF435249),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: _forest,
+                  letterSpacing: -0.3,
                 ),
               ),
-              TextButton.icon(
-                onPressed: _editFinancialProfile,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Edit'),
-              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    color: _muted,
+                  ),
+                ),
+              ],
             ],
           ),
-
-          if (widget.isFinancialProfileLoading)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (widget.financialProfileError != null)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.financialProfileError!),
-                  TextButton(
-                    onPressed: widget.onRetryFinancialProfile,
-                    child: const Text('Coba lagi'),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            _profileValue(
-              'Monthly income',
-              _financialAmountDisplay(widget.financialProfile?['income']),
-              Icons.payments_outlined,
-              const Color(0xFFE8F2EC),
-              const Color(0xFF3D6B50),
-            ),
-            const SizedBox(height: 9),
-            _profileValue(
-              'Pengeluaran harian',
-              _financialAmountDisplay(
-                widget.financialProfile?['daily_expense'],
-              ),
-              Icons.today_outlined,
-              const Color(0xFFFFEEF2),
-              const Color(0xFFF75D80),
-            ),
-            const SizedBox(height: 9),
-            _profileValue(
-              'Pengeluaran terbesar',
-              widget.financialProfile?['biggest_expense']?.toString() ??
-                  'Belum diatur',
-              Icons.shopping_bag_outlined,
-              const Color(0xFFE8F2EC),
-              const Color(0xFF3D6B50),
-            ),
-            const SizedBox(height: 9),
-            _profileValue(
-              'Kebiasaan belanja',
-              (widget.financialProfile?['consumption_habit'] ?? 'Belum diatur')
-                  .toString(),
-              Icons.psychology_outlined,
-              const Color(0xFFFFEEF2),
-              const Color(0xFFF75D80),
-            ),
-          ],
-
-          const SizedBox(height: 20),
-          const Text(
-            'Informasi',
-            style: TextStyle(
-              color: Color(0xFF435249),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: const Icon(
-                  Icons.description_outlined,
-                  color: Color(0xFF3D6B50),
-                ),
-                title: const Text(
-                  'Syarat dan Ketentuan',
-                  style: TextStyle(
-                    color: Color(0xFF0A280F),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                subtitle: const Text('Baca ketentuan penggunaan Celengance'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => showCelenganceTerms(context),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+        ?action,
+      ],
     );
   }
 
-  Widget _profileValue(
-    String label,
-    String value,
-    IconData icon,
-    Color tint,
-    Color iconColor,
-  ) {
+  // ============================================================
+  // PROFILE HEADER
+  // ============================================================
+
+  Widget _profileHeader(String displayName, String initial) {
     return Container(
-      padding: const EdgeInsets.all(13),
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0B2B16), Color(0xFF24523A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A073B20),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            color: Color(0x1A0B2B16),
+            blurRadius: 20,
+            offset: Offset(0, 8),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 66,
+            height: 66,
             decoration: BoxDecoration(
-              color: tint,
-              borderRadius: BorderRadius.circular(11),
+              color: Colors.white.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.5),
+                width: 1.3,
+              ),
             ),
-            child: Icon(icon, color: iconColor, size: 16),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+            alignment: Alignment.center,
             child: Text(
-              label,
+              initial,
               style: const TextStyle(
-                color: Color(0xFF718077),
-                fontSize: 9,
-                fontWeight: FontWeight.w500,
+                fontFamily: 'Inter',
+                fontSize: 27,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+
+          const SizedBox(width: 16),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'WELCOME BACK',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 9,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB9D5C3),
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'FINANCIAL PROFILE',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 8,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFDCEBE0),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Icon(
+            Icons.account_balance_wallet_outlined,
+            color: Color(0xFFB9D5C3),
+            size: 23,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // OVERVIEW CARD
+  // ============================================================
+
+  Widget _overviewCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color tint,
+    required Color iconColor,
+  }) {
+    return Expanded(
+      child: Container(
+        height: 126,
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: _border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x080B2B16),
+              blurRadius: 14,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 35,
+              height: 35,
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: iconColor, size: 18),
+            ),
+
+            const Spacer(),
+
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: _muted,
+              ),
+            ),
+
+            const SizedBox(height: 5),
+
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: _forest,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // NET BALANCE CARD
+  // ============================================================
+
+  Widget _balanceCard(int balance) {
+    final isPositive = balance >= 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: _forest,
+        borderRadius: BorderRadius.circular(19),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.account_balance_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+
+          const SizedBox(width: 13),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Net Balance',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    color: Color(0xFFC4D8CA),
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${isPositive ? '' : '-'}Rp ${formatRupiah(balance.abs().toString())}',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Icon(
+            isPositive
+                ? Icons.trending_up_rounded
+                : Icons.trending_down_rounded,
+            color: isPositive ? const Color(0xFFB6DCC0) : _pink,
+            size: 25,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // BEHAVIOR ROW
+  // ============================================================
+
+  Widget _behaviorRow({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color tint,
+    required Color iconColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF68766D),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Color(0xFF0A280F),
+                fontFamily: 'Inter',
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
+                color: _forest,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // INFORMATION TILE
+  // ============================================================
+
+  Widget _informationTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(17),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: _forest, size: 19),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _forest,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 9,
+                        color: _muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Icon(Icons.chevron_right_rounded, color: _muted, size: 21),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // MAIN PROFILE PAGE
+  // ============================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final accountName = widget.name.trim();
+
+    final displayName = accountName.isEmpty ? 'Celengance Member' : accountName;
+
+    final initial = accountName.isEmpty
+        ? 'C'
+        : accountName.substring(0, 1).toUpperCase();
+
+    final netBalance = widget.income - widget.expense;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+
+      appBar: CelenganceHeader(
+        name: widget.name,
+        backgroundColor: Colors.transparent,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+        children: [
+          // PAGE TITLE
+
+          const Text(
+            'Financial Profile',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+              letterSpacing: -0.6,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'Your financial identity and spending overview.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // PROFILE HEADER
+          _profileHeader(displayName, initial),
+
+          const SizedBox(height: 27),
+
+          // FINANCIAL OVERVIEW
+          _sectionHeader(
+            'Financial Overview',
+            subtitle: 'Your current financial activity',
+          ),
+
+          const SizedBox(height: 13),
+
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _overviewCard(
+                title: 'Monthly Income',
+                value: 'Rp ${formatRupiah(widget.income.toString())}',
+                icon: Icons.account_balance_wallet_outlined,
+                tint: _mint,
+                iconColor: _green,
+              ),
+
+              const SizedBox(width: 12),
+
+              _overviewCard(
+                title: 'Monthly Expenses',
+                value: 'Rp ${formatRupiah(widget.expense.toString())}',
+                icon: Icons.receipt_long_outlined,
+                tint: _pinkLight,
+                iconColor: const Color(0xFFC65C70),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          _balanceCard(netBalance),
+
+          const SizedBox(height: 29),
+
+          // SPENDING BEHAVIOR
+          _sectionHeader(
+            'Spending Behavior',
+            subtitle: 'Understand your daily financial habits',
+            action: TextButton.icon(
+              onPressed: _editFinancialProfile,
+              icon: const Icon(Icons.edit_outlined, size: 15),
+              label: const Text(
+                'Edit',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: _forest,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 13),
+
+          // LOADING
+          if (widget.isFinancialProfileLoading)
+            Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _border),
+              ),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  color: _forest,
+                  strokeWidth: 2,
+                ),
+              ),
+            )
+          // ERROR
+          else if (widget.financialProfileError != null)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: _border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.cloud_off_outlined, color: _muted, size: 25),
+
+                  const SizedBox(height: 10),
+
+                  const Text(
+                    'Unable to load your financial profile.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _forest,
+                    ),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    widget.financialProfileError!,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10,
+                      color: _muted,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  TextButton.icon(
+                    onPressed: widget.onRetryFinancialProfile,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Try Again'),
+                    style: TextButton.styleFrom(foregroundColor: _forest),
+                  ),
+                ],
+              ),
+            )
+          // FINANCIAL BEHAVIOR DATA
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x080B2B16),
+                    blurRadius: 15,
+                    offset: Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _behaviorRow(
+                    title: 'Daily Expenses',
+                    value: _financialAmountDisplay(
+                      widget.financialProfile?['daily_expense'],
+                    ),
+                    icon: Icons.calendar_today_outlined,
+                    tint: _pinkLight,
+                    iconColor: const Color(0xFFC65C70),
+                  ),
+
+                  const Divider(height: 1, color: _border),
+
+                  _behaviorRow(
+                    title: 'Biggest Expense',
+                    value:
+                        widget.financialProfile?['biggest_expense']
+                            ?.toString() ??
+                        'Not set',
+                    icon: Icons.shopping_bag_outlined,
+                    tint: _mint,
+                    iconColor: _green,
+                  ),
+
+                  const Divider(height: 1, color: _border),
+
+                  _behaviorRow(
+                    title: 'Spending Habits',
+                    value:
+                        (widget.financialProfile?['consumption_habit'] ??
+                                'Not set')
+                            .toString(),
+                    icon: Icons.psychology_outlined,
+                    tint: _pinkLight,
+                    iconColor: const Color(0xFFC65C70),
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 29),
+
+          // INFORMATION
+          _sectionHeader(
+            'Information',
+            subtitle: 'Learn more about Celengance',
+          ),
+
+          const SizedBox(height: 13),
+
+          _informationTile(
+            icon: Icons.description_outlined,
+            title: 'Terms & Conditions',
+            subtitle: 'Read the Celengance terms of use',
+            onTap: () => showCelenganceTerms(context),
+          ),
+
+          const SizedBox(height: 30),
+
+          // FOOTER
+          Center(
+            child: Column(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: _forest,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.savings_outlined,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                const Text(
+                  'CELENGANCE',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: _forest,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  'Build better financial habits.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 9,
+                    color: _muted,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
