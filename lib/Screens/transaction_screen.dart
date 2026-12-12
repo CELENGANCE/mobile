@@ -92,6 +92,8 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       maxWidth: 1600,
     );
     if (image == null) return;
+    throw Exception("COBA OCR");
+
 
     try {
       final bytes = await image.readAsBytes();
@@ -99,6 +101,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
         imageBase64: base64Encode(bytes),
         mimeType: image.mimeType ?? 'image/jpeg',
       );
+      print("OCR RESULT => $result");
       final name = result['name']?.toString().trim() ?? '';
       final amount = num.tryParse(result['amount']?.toString() ?? '')?.round();
 
