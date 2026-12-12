@@ -133,10 +133,11 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
                     onPressed:
                         onBellTap ??
                         () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const NotificationScreen(),
-                            ),
+                          showDialog(
+                            context: context,
+                            barrierDismissible: true,
+                            barrierColor: Colors.black.withValues(alpha: 0.20),
+                            builder: (_) => const NotificationScreen(),
                           );
                         },
 
@@ -196,7 +197,12 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
                     height: 38,
 
                     decoration: BoxDecoration(
-                      color: AppColors.softPink.withValues(alpha: 0.35),
+                      color: const Color.fromARGB(
+                        255,
+                        226,
+                        247,
+                        227,
+                      ).withValues(alpha: 0.50),
 
                       shape: BoxShape.circle,
 

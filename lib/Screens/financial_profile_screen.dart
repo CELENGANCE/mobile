@@ -375,25 +375,35 @@ class _FinancialProfileScreenState extends State<FinancialProfileScreen> {
                           Row(
                             children: [
                               OutlinedButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => Navigator.maybePop(context),
+                                onPressed: () => Navigator.maybePop(context),
 
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.primary,
 
-                                  side: const BorderSide(
-                                    color: AppColors.border,
+                                  side: BorderSide(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.70,
+                                    ),
+                                    width: 1.0,
                                   ),
 
-                                  minimumSize: const Size(80, 46),
+                                  minimumSize: const Size(80, 48),
+                                  padding: EdgeInsets.zero,
 
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
 
-                                child: const Text('Back'),
+                                child: const Text(
+                                  'Back',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                               ),
 
                               const Spacer(),

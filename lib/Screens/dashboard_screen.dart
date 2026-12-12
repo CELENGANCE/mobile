@@ -1396,7 +1396,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final Map<String, int> categoryTotals = {};
 
-    // GROUP EXPENSES BY CATEGORY
     for (final item in expenses) {
       final category = item.category.trim().isEmpty
           ? 'Others'
@@ -1409,7 +1408,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
     }
 
-    // CALCULATE TOTAL EXPENSES
     final total = categoryTotals.values.fold<int>(
       0,
       (sum, amount) => sum + amount,
@@ -1429,13 +1427,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-
         border: Border.all(color: AppColors.border.withValues(alpha: 0.4)),
-
         boxShadow: const [
           BoxShadow(
             color: Color(0x080C3C31),
@@ -1444,14 +1439,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ],
       ),
-
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // HEADER
-          const Row(
+          Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Text(
                   'Expense',
                   style: TextStyle(
@@ -1462,26 +1456,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
               ),
-
-              Text(
-                'All Time',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF68756D),
-                  fontWeight: FontWeight.w500,
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    selectedIndex = 1;
+                  });
+                },
+                child: const Text(
+                  'View All',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 12),
 
           // EMPTY STATE
           if (entries.isEmpty)
             const Center(
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-
                 child: Text(
                   'No expenses recorded yet.',
                   style: TextStyle(color: Color(0xFF68756D), fontSize: 13),
@@ -1495,14 +1494,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 padding: EdgeInsets.only(
                   bottom: i == entries.length - 1 ? 4 : 20,
                 ),
-
                 child: Row(
                   children: [
-                    // CATEGORY DOT
                     Container(
                       width: 9,
                       height: 9,
-
                       decoration: BoxDecoration(
                         color: categoryColors[i % categoryColors.length],
                         shape: BoxShape.circle,
@@ -1511,15 +1507,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
                     const SizedBox(width: 10),
 
-                    // CATEGORY NAME
                     Expanded(
                       flex: 5,
-
                       child: Text(
                         entries[i].key,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-
                         style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 12,
@@ -1528,17 +1521,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                     ),
 
-                    // PERCENTAGE
                     Expanded(
                       flex: 2,
-
                       child: Text(
                         total == 0
                             ? '0%'
                             : '${(entries[i].value / total * 100).toStringAsFixed(0)}%',
-
                         textAlign: TextAlign.center,
-
                         style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 12,
@@ -1548,17 +1537,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
                     const SizedBox(width: 8),
 
-                    // EXPENSE AMOUNT
                     Expanded(
                       flex: 4,
-
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-
                         child: Text(
                           'Rp ${formatRupiah(entries[i].value.toString())}',
-
                           style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 12,

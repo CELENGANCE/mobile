@@ -1,7 +1,5 @@
 import 'dart:ui';
 
-import 'package:intl/intl.dart';
-
 import '../theme/app_background.dart';
 import '../theme/app_colors.dart';
 
@@ -16,7 +14,6 @@ import '../widgets/celengance_header.dart';
 import 'goal_input_screen.dart';
 
 const _forest = AppColors.primary;
-const _sage = AppColors.emerald;
 const _ink = AppColors.textPrimary;
 const _muted = Color(0xFF68756D);
 const _line = AppColors.border;
@@ -211,11 +208,11 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sisa pool savings setelah goal lain: '
+                'Remaining savings pool after other goals: '
                 'Rp${_rupiah(maxSavingsAllocation)}',
               ),
               const SizedBox(height: 6),
-              Text('Sisa target goal ini: Rp${_rupiah(maxGoalAmount)}'),
+              Text('Remaining goal target: Rp${_rupiah(maxGoalAmount)}'),
               const SizedBox(height: 14),
               TextField(
                 controller: controller,
@@ -223,18 +220,18 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: 'Nominal alokasi',
+                  labelText: 'Allocation Amount',
                   prefixText: 'Rp ',
-                  helperText: 'Maksimal Rp${_rupiah(maxAllowed)}',
+                  helperText: 'Maximum Rp${_rupiah(maxAllowed)}',
                   errorText: inputError,
                 ),
                 onChanged: (value) {
                   final parsed = int.tryParse(value);
                   setDialogState(() {
                     if (parsed != null && parsed > maxSavingsAllocation) {
-                      inputError = 'Nominal melebihi sisa pool savings.';
+                      inputError = 'Amount exceeds the remaining savings pool.';
                     } else if (parsed != null && parsed > maxGoalAmount) {
-                      inputError = 'Nominal melebihi sisa target goal.';
+                      inputError = 'Amount exceeds the remaining goal target.';
                     } else {
                       inputError = null;
                     }
@@ -246,33 +243,34 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () {
                 final parsed = int.tryParse(controller.text.trim());
                 if (parsed == null) {
                   setDialogState(
-                    () => inputError =
-                        'Masukkan nominal, gunakan 0 untuk menghapus.',
+                    () => inputError = 'Please enter an amount. Use 0 to remove the allocation.',
                   );
                   return;
                 }
                 if (parsed > maxSavingsAllocation) {
                   setDialogState(
-                    () => inputError = 'Nominal melebihi sisa pool savings.',
+                    () => inputError =
+                        'Amount exceeds the remaining savings pool.',
                   );
                   return;
                 }
                 if (parsed > maxGoalAmount) {
                   setDialogState(
-                    () => inputError = 'Nominal melebihi sisa target goal.',
+                    () => inputError =
+                        'Amount exceeds the remaining goal target.',
                   );
                   return;
                 }
                 Navigator.pop(dialogContext, parsed);
               },
-              child: const Text('Terapkan'),
+              child: const Text('Apply'),
             ),
           ],
         ),
@@ -377,74 +375,115 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     var targetGoalId = availableGoals.first.id;
     final transfer = await showDialog<Map<String, int>>(
       context: context,
+
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Pindah dana antar-goal'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Dari $sourceGoalName · saldo Rp${_rupiah(sourceBalance)}'),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: targetGoalId,
-                decoration: const InputDecoration(labelText: 'Goal tujuan'),
-                items: availableGoals
-                    .map(
-                      (goal) => DropdownMenuItem(
-                        value: goal.id,
-                        child: Text(
-                          '${goal.name} · sisa Rp${_rupiah(goal.targetAmount - goal.currentAmount)}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setDialogState(() => targetGoalId = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Nominal yang dipindahkan',
-                  prefixText: 'Rp ',
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Total tabungan dan alokasi AI tidak berubah.',
-                style: TextStyle(fontSize: 11, color: _muted),
-              ),
-            ],
+          backgroundColor: const Color(0xFFF8FBF8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
+          title: const Text(
+            'Transfer Between Goals',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'From $sourceGoalName · Available balance: Rp${_rupiah(sourceBalance)}',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: _muted,
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                DropdownButtonFormField<int>(
+                  initialValue: targetGoalId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Destination Goal',
+                  ),
+                  items: availableGoals.map((goal) {
+                    final remaining = goal.targetAmount - goal.currentAmount;
+
+                    return DropdownMenuItem(
+                      value: goal.id,
+                      child: Text(
+                        '${goal.name} · Remaining Rp${_rupiah(remaining)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => targetGoalId = value);
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 14),
+
+                TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Transfer Amount',
+                    prefixText: 'Rp ',
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                const Text(
+                  'Your total savings and AI allocation will remain unchanged.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: _muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
+
             FilledButton(
               onPressed: () {
                 final amount = int.tryParse(controller.text.trim());
+
                 if (amount == null || amount <= 0) {
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
                     const SnackBar(
-                      content: Text('Masukkan nominal lebih dari Rp0.'),
+                      content: Text('Please enter an amount greater than Rp0.'),
                     ),
                   );
                   return;
                 }
+
                 Navigator.pop(dialogContext, {
                   'goal_id': targetGoalId,
                   'amount': amount,
                 });
               },
-              child: const Text('Pindahkan'),
+              child: const Text('Transfer'),
             ),
           ],
         ),
@@ -453,20 +492,28 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     controller.dispose();
 
     if (transfer == null || !mounted) return;
+
     final target = availableGoals.firstWhere(
       (goal) => goal.id == transfer['goal_id'],
     );
+
     final amount = transfer['amount']!;
+
     if (amount > sourceBalance) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nominal melebihi saldo goal ini.')),
+        const SnackBar(
+          content: Text('Transfer amount exceeds the available balance.'),
+        ),
       );
       return;
     }
+
     if (amount > target.targetAmount - target.currentAmount) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Nominal melebihi sisa target goal tujuan.'),
+          content: Text(
+            'Transfer amount exceeds the destination goal\'s remaining target.',
+          ),
         ),
       );
       return;
@@ -478,15 +525,19 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         targetGoalId: target.id,
         amount: amount,
       );
+
       await ref.read(goalsProvider.notifier).loadFromApi();
+
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Rp${_rupiah(amount)} dipindahkan ke ${target.name}.'),
+          content: Text('Rp${_rupiah(amount)} transferred to ${target.name}.'),
         ),
       );
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.toString().replaceFirst('Exception: ', '')),
@@ -558,7 +609,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 6),
 
                     const Text(
                       'Track your savings and stay on target.',
@@ -569,7 +620,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 16),
 
                     _BalancePanel(
                       availableBalance: availableBalance,
@@ -770,20 +821,21 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (dialogContext) => AlertDialog(
-                                  title: const Text('Hapus goal?'),
+                                  title: const Text('Delete Goal?'),
                                   content: Text(
-                                    'Goal "${goal.name}" dan kontribusi alokasi terkait akan dihapus.',
+                                    'Goal "${goal.name}" and its related allocation '
+                                    'contributions will be deleted.',
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(dialogContext, false),
-                                      child: const Text('Batal'),
+                                      child: const Text('Cancel'),
                                     ),
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(dialogContext, true),
-                                      child: const Text('Hapus'),
+                                      child: const Text('Delete'),
                                     ),
                                   ],
                                 ),
@@ -796,7 +848,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Goal berhasil dihapus'),
+                                    content: Text('Goal successfully deleted.'),
                                   ),
                                 );
                               } catch (error) {
@@ -1014,34 +1066,6 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    const Text(
-                      'Start with a goal',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Wrap(
-                      spacing: 9,
-                      runSpacing: 9,
-                      children: [
-                        _GoalIdea(icon: Icons.home_outlined, label: 'Home'),
-                        _GoalIdea(
-                          icon: Icons.directions_car_outlined,
-                          label: 'Vehicle',
-                        ),
-                        _GoalIdea(
-                          icon: Icons.health_and_safety_outlined,
-                          label: 'Emergency Fund',
-                        ),
-                        _GoalIdea(
-                          icon: Icons.flight_takeoff_rounded,
-                          label: 'Travel',
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -1091,36 +1115,21 @@ class GoalProgressScreen extends StatelessWidget {
 
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
-
         child: ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.65),
-
+                color: Colors.white.withValues(alpha: 0.80),
                 border: Border(
                   bottom: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.4),
+                    color: Colors.white.withValues(alpha: 0.40),
                   ),
                 ),
               ),
-
               child: CelenganceHeader(
                 name: userName,
                 backgroundColor: Colors.transparent,
-
-                action: IconButton(
-                  tooltip: 'Back',
-
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.primary,
-                  ),
-
-                  onPressed: () => Navigator.pop(context),
-                ),
               ),
             ),
           ),
@@ -1136,14 +1145,32 @@ class GoalProgressScreen extends StatelessWidget {
             30,
           ),
           children: [
-            const Text(
-              'Goal Progress',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-                letterSpacing: -0.6,
-              ),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: AppColors.primary,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+
+                const SizedBox(width: 10),
+
+                const Expanded(
+                  child: Text(
+                    'Goal Progress',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                ),
+              ],
             ),
 
             const SizedBox(height: 6),
@@ -2363,36 +2390,4 @@ class _GoalCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _GoalIdea extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _GoalIdea({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: _line),
-      borderRadius: BorderRadius.circular(13),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: _sage, size: 17),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            color: _ink,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    ),
-  );
 }

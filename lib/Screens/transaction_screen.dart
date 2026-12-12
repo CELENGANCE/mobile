@@ -1276,6 +1276,9 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
           PopupMenuButton<String>(
             tooltip: 'Transaction Options',
 
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
+
             icon: const Icon(Icons.more_vert_rounded, color: _muted, size: 20),
 
             color: Colors.white,

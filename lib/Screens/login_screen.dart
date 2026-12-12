@@ -266,7 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                       child: Row(
                                         children: [
-                                          _modeButton('Sign In', signIn, () {
+                                          _modeButton('Log In', signIn, () {
                                             if (loading) return;
                                             setState(() {
                                               signIn = true;
@@ -274,7 +274,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               credentialError = false;
                                             });
                                           }),
-                                          _modeButton('Sign Up', !signIn, () {
+                                          _modeButton('Register', !signIn, () {
                                             if (loading) return;
                                             setState(() {
                                               signIn = false;
@@ -469,9 +469,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               ),
                                             )
                                           : Text(
-                                              signIn
-                                                  ? 'Continue'
-                                                  : 'Create Account',
+                                              signIn ? 'Log In' : 'Get Started',
                                               style: const TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,

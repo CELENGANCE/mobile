@@ -85,7 +85,7 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
 
     final currentUser = ref.read(authProvider).name ?? 'Amril';
 
-    Navigator.pushReplacement(
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => FinancialProfileScreen(
@@ -102,7 +102,8 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
 
   void _skip() {
     final currentUser = ref.read(authProvider).name ?? 'Amril';
-    Navigator.pushReplacement(
+
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => FinancialProfileScreen(
@@ -154,6 +155,7 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
               CelenganceHeader(
                 name: currentUser,
                 backgroundColor: Colors.transparent,
+                showBell: false,
               ),
 
               Expanded(
@@ -193,70 +195,66 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
                                 // ========================================
                                 // STEP INDICATOR + STEPPER BAR
                                 // ========================================
-                                const Text(
-                                  'Step 1 of 3',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: forest,
+
+                                if (!widget.returnToGoals) ...[
+                                  const Text(
+                                    'Step 1 of 3',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: forest,
+                                    ),
                                   ),
-                                ),
 
-                                const SizedBox(height: 10),
+                                  const SizedBox(height: 10),
 
-                                // 3-segment stepper bar
-                                Row(
-                                  children: [
-                                    // Active segment
-                                    Expanded(
-                                      child: Container(
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: forest,
-                                          borderRadius: BorderRadius.circular(
-                                            100,
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: forest,
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    // Inactive segment 2
-                                    Expanded(
-                                      child: Container(
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE8EEE9),
-                                          borderRadius: BorderRadius.circular(
-                                            100,
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: Color(0xFFE8EEE9),
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    // Inactive segment 3
-                                    Expanded(
-                                      child: Container(
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE8EEE9),
-                                          borderRadius: BorderRadius.circular(
-                                            100,
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Container(
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: Color(0xFFE8EEE9),
+                                            borderRadius: BorderRadius.circular(
+                                              100,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
 
-                                const SizedBox(height: 24),
+                                  const SizedBox(height: 24),
+                                ],
 
-                                // ========================================
-                                // HEADINGS
-                                // ========================================
-                                const Text(
-                                  'Let\'s define your\nfinancial destination',
-                                  style: TextStyle(
+                                Text(
+                                  widget.returnToGoals ? 'Add a New Goal' : "Let's define your\nfinancial destination",
+                                  style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 28,
                                     fontWeight: FontWeight.w700,
@@ -268,9 +266,11 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
 
                                 const SizedBox(height: 10),
 
-                                const Text(
-                                  'Tell us your goal and let our AI create a personalized financial strategy for you',
-                                  style: TextStyle(
+                                Text(
+                                  widget.returnToGoals
+                                      ? 'Set your target and start tracking your progress.'
+                                      : 'Tell us your goal and let our AI create a personalized financial strategy for you',
+                                  style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
@@ -417,53 +417,51 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
                                 // ========================================
                                 Row(
                                   children: [
-                                    // Back button
-                                    SizedBox(
-                                      width: 80,
-                                      height: 48,
-                                      child: OutlinedButton(
-                                        onPressed: () =>
-                                            Navigator.maybePop(context),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: forest,
-                                          side: const BorderSide(
-                                            color: forest,
-                                            width: 1.4,
+                                    // CANCEL / SKIP FOR NOW
+                                    if (widget.returnToGoals)
+                                      SizedBox(
+                                        width: 80,
+                                        height: 48,
+                                        child: OutlinedButton(
+                                          onPressed: () =>
+                                              Navigator.maybePop(context),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: forest,
+                                            side: BorderSide(
+                                              color: forest.withValues(
+                                                alpha: 0.70,
+                                              ),
+                                              width: 1.0,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(15),
+                                            ),
+                                            padding: EdgeInsets.zero,
                                           ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              15,
+                                          child: const Text(
+                                            'Cancel',
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              color: forest,
                                             ),
                                           ),
-                                          padding: EdgeInsets.zero,
                                         ),
-                                        child: const Text(
-                                          'Back',
-                                          style: TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: forest,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-
-                                    const Spacer(),
-
-                                    if (!widget.returnToGoals) ...[
-                                      // Skip For Now button
-                                      // SizedBox(width: 10)
-                                      // Skip For Now button
+                                      )
+                                    else
                                       SizedBox(
                                         height: 48,
                                         child: OutlinedButton(
                                           onPressed: _skip,
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor: forest,
-                                            side: const BorderSide(
-                                              color: forest,
-                                              width: 1.4,
+                                            side: BorderSide(
+                                              color: forest.withValues(
+                                                alpha: 0.70,
+                                              ),
+                                              width: 1.0,
                                             ),
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
@@ -478,17 +476,16 @@ class _GoalInputScreenState extends ConsumerState<GoalInputScreen> {
                                             style: TextStyle(
                                               fontFamily: 'Inter',
                                               fontSize: 14,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                               color: forest,
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ],
 
-                                    const SizedBox(width: 10),
+                                    const Spacer(),
 
-                                    // Next button
+                                    // NEXT BUTTON
                                     SizedBox(
                                       height: 48,
                                       child: ElevatedButton(
