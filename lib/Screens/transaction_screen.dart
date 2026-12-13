@@ -30,6 +30,8 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     'Transportation',
     'Entertainment',
     'Shopping',
+    'Bills',
+    'Salary',
     'Other',
   ];
   final List<String> _transactionTypes = ['Income', 'Expenses'];
@@ -61,7 +63,11 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
     super.dispose();
   }
 
-  Future<void> _scanReceipt(StateSetter setSheetState) async {
+  Future<void> _scanReceipt(
+    StateSetter setSheetState, {
+    required void Function(String) onTypeChanged,
+    required void Function(String) onCategoryChanged,
+  }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -92,8 +98,6 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
       maxWidth: 1600,
     );
     if (image == null) return;
-    throw Exception("COBA OCR");
-
 
     try {
       final bytes = await image.readAsBytes();
@@ -101,14 +105,60 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
         imageBase64: base64Encode(bytes),
         mimeType: image.mimeType ?? 'image/jpeg',
       );
-      print("OCR RESULT => $result");
+      debugPrint("OCR RESULT => $result");
       final name = result['name']?.toString().trim() ?? '';
       final amount = num.tryParse(result['amount']?.toString() ?? '')?.round();
+      final ocrCategory = result['category']?.toString().trim() ?? '';
+      final ocrType = result['suggested_type']?.toString().trim();
+
+      String? matchedCategory;
+      if (ocrCategory.isNotEmpty) {
+        matchedCategory = _categories.skip(1).cast<String?>().firstWhere(
+              (item) =>
+                  item?.toLowerCase() == ocrCategory.toLowerCase(),
+              orElse: () => null,
+            );
+
+        if (matchedCategory == null) {
+          switch (ocrCategory.toLowerCase()) {
+            case 'transportasi':
+            case 'transportation':
+              matchedCategory = 'Transportation';
+              break;
+            case 'hiburan':
+            case 'entertainment':
+              matchedCategory = 'Entertainment';
+              break;
+            case 'belanja':
+            case 'shopping':
+              matchedCategory = 'Shopping';
+              break;
+            case 'makanan':
+            case 'food':
+              matchedCategory = 'Food';
+              break;
+            case 'bills':
+            case 'bill':
+            case 'salary':
+              matchedCategory =
+                  ocrCategory.toLowerCase() == 'salary' ? 'Salary' : 'Bills';
+              break;
+          }
+        }
+      }
 
       setSheetState(() {
         if (name.isNotEmpty) _nameController.text = name;
         if (amount != null && amount > 0) {
           _amountController.text = amount.toString();
+        }
+        if (ocrType == 'income') {
+          onTypeChanged('Income');
+        } else if (ocrType == 'expense') {
+          onTypeChanged('Expenses');
+        }
+        if (matchedCategory != null) {
+          onCategoryChanged(matchedCategory);
         }
       });
       if (!mounted) return;
@@ -205,7 +255,15 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 ),
                 const SizedBox(height: 18),
                 OutlinedButton.icon(
-                  onPressed: () => _scanReceipt(setSheetState),
+                  onPressed: () => _scanReceipt(
+                    setSheetState,
+                    onTypeChanged: (value) {
+                      type = value;
+                    },
+                    onCategoryChanged: (value) {
+                      category = value;
+                    },
+                  ),
                   icon: const Icon(Icons.document_scanner_rounded),
                   label: const Text('Scan receipt with AI'),
                   style: OutlinedButton.styleFrom(
@@ -235,6 +293,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 ),
                 const SizedBox(height: 11),
                 DropdownButtonFormField<String>(
+                  key: ValueKey(type),
                   initialValue: type,
                   decoration: _fieldDecoration(
                     'Transaction Type',
@@ -251,6 +310,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 ),
                 const SizedBox(height: 11),
                 DropdownButtonFormField<String>(
+                  key: ValueKey(category),
                   initialValue: category,
                   decoration: _fieldDecoration(
                     'Category',
@@ -437,6 +497,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 ),
                 const SizedBox(height: 11),
                 DropdownButtonFormField<String>(
+                  key: ValueKey(type),
                   initialValue: type,
                   decoration: _fieldDecoration(
                     'Transaction Type',
@@ -453,6 +514,7 @@ class _TransactionScreenState extends ConsumerState<TransactionScreen> {
                 ),
                 const SizedBox(height: 11),
                 DropdownButtonFormField<String>(
+                  key: ValueKey(category),
                   initialValue: category,
                   decoration: _fieldDecoration(
                     'Category',
