@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/app_background.dart';
 import '../theme/app_colors.dart';
@@ -22,8 +21,8 @@ class InternetConnectionLostScreen extends StatelessWidget {
                 // HEADER
                 Row(
                   children: [
-                    SvgPicture.asset(
-                      'assets/images/celengance_icon.svg',
+                    Image.asset(
+                      'assets/images/celengance_brand.webp',
                       width: 30,
                       height: 30,
                     ),

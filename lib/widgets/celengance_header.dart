@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../Screens/notification_screen.dart';
 import '../services/notification_service.dart';
@@ -96,8 +95,8 @@ class CelenganceHeader extends StatelessWidget implements PreferredSizeWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      SvgPicture.asset(
-                        'assets/images/celengance_icon.svg',
+                      Image.asset(
+                        'assets/images/celengance_brand.webp',
                         width: 30,
                         height: 30,
                         fit: BoxFit.contain,

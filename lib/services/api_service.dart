@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'secure_storage_service.dart';
@@ -16,12 +15,13 @@ class ApiService {
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
+  static const String _deployedBaseUrl =
+      'https://backend-celengance-production.up.railway.app/api';
   static String get baseUrl {
-    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4000/api';
-    }
-    return 'http://localhost:4000/api';
+    final configuredUrl = _configuredBaseUrl.isNotEmpty
+        ? _configuredBaseUrl
+        : _deployedBaseUrl;
+    return configuredUrl.replaceFirst(RegExp(r'/+$'), '');
   }
 
   static int _parseMoney(dynamic value) =>
@@ -89,6 +89,21 @@ class ApiService {
     return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
   }
 
+  static Future<http.StreamedResponse> openNotificationStream(
+    http.Client client,
+  ) async {
+    final token = await SecureStorageService.readToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Not logged in');
+    }
+
+    final request =
+        http.Request('GET', Uri.parse('$baseUrl/notifications/stream'))
+          ..headers['Accept'] = 'text/event-stream'
+          ..headers['Authorization'] = 'Bearer $token';
+    return client.send(request);
+  }
+
   static Future<LoginResult> register({
     required String name,
     required String email,
@@ -148,6 +163,7 @@ class ApiService {
     required int amount,
     required String category,
     required String type,
+    List<Map<String, int>> goalDebits = const [],
   }) async {
     final normalizedType = type == 'income' ? 'income' : 'expense';
     final categoryId = await resolveCategoryId(
@@ -164,6 +180,7 @@ class ApiService {
         'amount': amount,
         'description': name,
         'transaction_date': DateTime.now().toIso8601String(),
+        'goal_debits': goalDebits,
       },
     );
   }
@@ -386,7 +403,7 @@ class ApiService {
   }) async {
     final response = await _request(
       'POST',
-      '/ai/receipt',
+      '/ai/receipt/image',
       body: {'image_base64': imageBase64, 'mime_type': mimeType},
     );
     final data = response['data'];

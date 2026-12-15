@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/app_background.dart';
 import '../theme/app_colors.dart';
@@ -76,8 +75,8 @@ class _SplashScreenState extends State<SplashScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Temporary brand icon
-                    SvgPicture.asset(
-                      'assets/images/celengance_logo.svg',
+                    Image.asset(
+                      'assets/images/celengance_brand.webp',
                       width: 100,
                       height: 105,
                       fit: BoxFit.contain,

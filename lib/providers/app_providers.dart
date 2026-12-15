@@ -85,6 +85,7 @@ class TransactionItem {
 class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
   final AppDatabase database;
   StreamSubscription<List<Transaction>>? _transactionSubscription;
+  bool _isCreatingTransaction = false;
 
   TransactionsNotifier(this.database) : super(const []) {
     watchLocalTransactions();
@@ -105,6 +106,11 @@ class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
     }).toList();
   }
 
+  Future<void> clearLocalTransactions() async {
+    await database.delete(database.transactions).go();
+    state = const [];
+  }
+
   void watchLocalTransactions() {
     _transactionSubscription?.cancel();
 
@@ -123,7 +129,7 @@ class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
     });
   }
 
-  Future<void> loadFromApi() async {
+  Future<void> loadFromApi({bool fallbackToLocal = true}) async {
     try {
       final apiTransactions = await ApiService.getTransactions();
 
@@ -164,25 +170,40 @@ class TransactionsNotifier extends StateNotifier<List<TransactionItem>> {
 
       // State diperbarui oleh watchLocalTransactions().
     } catch (e) {
-      // Jika API gagal, tampilkan transaksi yang tersimpan secara lokal.
-      await loadFromLocal();
+      if (fallbackToLocal) {
+        // Use the local cache when the current account's data is unavailable.
+        await loadFromLocal();
+      } else {
+        // Never show a possibly different account's cache on account-sensitive screens.
+        await clearLocalTransactions();
+        rethrow;
+      }
     }
   }
 
-  Future<void> addTransaction({
+  Future<bool> addTransaction({
     required String name,
     required int amount,
     required String category,
     required String type,
+    List<Map<String, int>> goalDebits = const [],
   }) async {
+    if (_isCreatingTransaction) return false;
+    _isCreatingTransaction = true;
     final normalizedType = type == 'income' ? 'income' : 'expense';
-    await ApiService.createTransaction(
-      name: name,
-      amount: amount,
-      category: category,
-      type: normalizedType,
-    );
-    await loadFromApi();
+    try {
+      await ApiService.createTransaction(
+        name: name,
+        amount: amount,
+        category: category,
+        type: normalizedType,
+        goalDebits: goalDebits,
+      );
+      await loadFromApi();
+      return true;
+    } finally {
+      _isCreatingTransaction = false;
+    }
   }
 
   Future<void> updateTransaction({
@@ -258,21 +279,42 @@ class GoalItem {
 class GoalsNotifier extends StateNotifier<List<GoalItem>> {
   GoalsNotifier() : super(const []);
 
-  Future<void> loadFromApi() async {
-    final goals = await ApiService.getGoals();
-    state = goals.map((goal) {
-      final id = int.tryParse(goal['id']?.toString() ?? '-1') ?? -1;
-      final name = (goal['name'] ?? 'Tujuan').toString();
-      final targetAmount = _parseMoney(goal['target_amount']);
-      final currentAmount = _parseMoney(goal['current_amount']);
-      final deadline = (goal['deadline'] ?? DateTime.now().toIso8601String())
-          .toString();
+  void clear() => state = const [];
+
+  Future<void> loadFromApi({bool clearOnError = false}) async {
+    try {
+      final goals = await ApiService.getGoals();
+      state = goals.map((goal) {
+        final id = int.tryParse(goal['id']?.toString() ?? '-1') ?? -1;
+        final name = (goal['name'] ?? 'Tujuan').toString();
+        final targetAmount = _parseMoney(goal['target_amount']);
+        final currentAmount = _parseMoney(goal['current_amount']);
+        final deadline = (goal['deadline'] ?? DateTime.now().toIso8601String())
+            .toString();
+        return GoalItem(
+          id: id,
+          name: name,
+          targetAmount: targetAmount,
+          currentAmount: currentAmount,
+          deadline: deadline,
+        );
+      }).toList();
+    } catch (_) {
+      if (clearOnError) state = const [];
+      rethrow;
+    }
+  }
+
+  void syncCurrentAmounts(Map<int, int> amountsByGoalId) {
+    state = state.map((goal) {
+      final amount = amountsByGoalId[goal.id];
+      if (amount == null) return goal;
       return GoalItem(
-        id: id,
-        name: name,
-        targetAmount: targetAmount,
-        currentAmount: currentAmount,
-        deadline: deadline,
+        id: goal.id,
+        name: goal.name,
+        targetAmount: goal.targetAmount,
+        currentAmount: amount,
+        deadline: goal.deadline,
       );
     }).toList();
   }

@@ -383,6 +383,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final transactions = ref.watch(transactionsProvider);
     final goals = ref.watch(goalsProvider);
+    final lockedInGoals = goals.fold<int>(
+      0,
+      (sum, goal) => sum + goal.currentAmount,
+    );
 
     ref.listen(transactionsProvider, (previous, next) {
       if (previous != null && previous != next) {
@@ -402,6 +406,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final expense = _transactionSummary?['expense'] ?? transactionExpense;
     final remaining =
         _transactionSummary?['balance'] ?? (incomeValue - expense);
+    final availableBalance = remaining - lockedInGoals;
 
     return Scaffold(
       backgroundColor: mint,
@@ -468,7 +473,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         const SizedBox(height: 16),
 
                         const SizedBox(height: 13),
-                        _balanceCard(forest, remaining),
+                        _balanceCard(forest, availableBalance, lockedInGoals),
                         const SizedBox(height: 14),
                         _healthCard(forest),
                         const SizedBox(height: 14),
@@ -769,7 +774,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _balanceCard(Color forest, int remaining) {
+  Widget _balanceCard(
+    Color forest,
+    int availableBalance,
+    int lockedInGoals,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -818,7 +827,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
               const Expanded(
                 child: Text(
-                  'Total Balance',
+                  'Available Balance',
                   style: TextStyle(
                     color: AppColors.mint,
                     fontSize: 13,
@@ -862,7 +871,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
             child: Text(
               _isBalanceVisible
-                  ? 'Rp ${formatRupiah(remaining.toString())}'
+                  ? 'Rp ${formatRupiah(availableBalance.toString())}'
                   : 'Rp ••••••••',
 
               style: const TextStyle(
@@ -876,8 +885,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
           const SizedBox(height: 8),
 
-          const Text(
-            'Your available balance',
+          Text(
+            'Saved in goals: Rp ${formatRupiah(lockedInGoals.toString())}',
             style: TextStyle(
               color: AppColors.mint,
               fontSize: 12,
@@ -2847,19 +2856,11 @@ class _ProfileScreenState extends State<_ProfileScreen> {
           Center(
             child: Column(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(
-                    color: _forest,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.savings_outlined,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                Image.asset(
+                  'assets/images/celengance_brand.webp',
+                  width: 42,
+                  height: 42,
+                  fit: BoxFit.contain,
                 ),
 
                 const SizedBox(height: 10),

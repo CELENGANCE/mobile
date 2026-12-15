@@ -42,3 +42,4 @@ requires the browser's permission and a secure context (HTTPS or localhost).
 - Drift is used for structured local transaction storage.
 - The Figma design is available in the link above.
 
+

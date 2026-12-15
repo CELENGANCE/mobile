@@ -96,6 +96,27 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   void initState() {
     super.initState();
     _loadSavingsAllocation();
+    _loadCurrentAccountData();
+  }
+
+  Future<void> _loadCurrentAccountData() async {
+    try {
+      await Future.wait([
+        ref
+            .read(transactionsProvider.notifier)
+            .loadFromApi(fallbackToLocal: false),
+        ref.read(goalsProvider.notifier).loadFromApi(clearOnError: true),
+      ]);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal memuat saldo akun ini: ${error.toString().replaceFirst('Exception: ', '')}',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _loadSavingsAllocation() async {
@@ -152,18 +173,11 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     (total, amount) => total + amount,
   );
 
-  /// Menghitung kapasitas maksimal pool savings yang tersedia untuk user.
-  /// Jika AI memberikan persentase dan netCashflow > 0, gunakan proporsi saldo;
-  /// jika tidak, gunakan nominal alokasi bulanan dari AI.
-  int _effectiveSavingsPool(int netCashflow) {
-    final aiAmount = _monthlySavingsAllocation ?? 0;
-    if (_savingsPercentage != null &&
-        _savingsPercentage! > 0 &&
-        netCashflow > 0) {
-      final fromBalance = (netCashflow * (_savingsPercentage! / 100)).round();
-      return fromBalance > 0 ? fromBalance : aiAmount;
-    }
-    return aiAmount;
+  /// Gunakan nominal alokasi bulanan yang sama dengan validasi backend.
+  /// Persentase savings hanya label; menghitung ulang dari saldo lokal bisa
+  /// membuat batas UI lebih besar daripada `savings_amount` di server.
+  int _effectiveSavingsPool() {
+    return _monthlySavingsAllocation ?? 0;
   }
 
   void _updateGoalAllocation(int goalId, int amount, int savingsPool) {
@@ -241,11 +255,16 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       final response = await ApiService.allocateSavingsToGoals(
         allocations: allocations,
       );
-      await ref.read(goalsProvider.notifier).loadFromApi();
-      if (!mounted) return;
       final updatedGoals = (response['goals'] as List)
           .map((goal) => Map<String, dynamic>.from(goal as Map))
           .toList();
+      final updatedAmounts = <int, int>{};
+      for (final goal in updatedGoals) {
+        final goalId = int.parse(goal['id'].toString());
+        updatedAmounts[goalId] = (goal['current_amount'] as num).round();
+      }
+      ref.read(goalsProvider.notifier).syncCurrentAmounts(updatedAmounts);
+      if (!mounted) return;
       setState(() {
         _goalAllocationAmounts.clear();
         _savedGoalAllocationAmounts.clear();
@@ -484,18 +503,16 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         .where((item) => item.type == 'expense')
         .fold<int>(0, (sum, item) => sum + item.amount);
 
-    final netCashflow = (totalIncome - totalExpense).clamp(0, 1000000000);
+    final cashBalance = totalIncome - totalExpense;
+    final netCashflow = cashBalance.clamp(0, 1000000000);
     final totalLockedInGoals = goals.fold<int>(
       0,
       (sum, goal) => sum + goal.currentAmount,
     );
     // Current Balance adalah saldo bebas setelah dikurangi dana yang sudah masuk ke goals
-    final availableBalance = (netCashflow - totalLockedInGoals).clamp(
-      0,
-      1000000000,
-    );
+    final availableBalance = cashBalance - totalLockedInGoals;
 
-    final savingsPool = _effectiveSavingsPool(netCashflow);
+    final savingsPool = _effectiveSavingsPool();
     final effectivePercentage =
         _savingsPercentage ??
         (netCashflow > 0 && savingsPool > 0
@@ -2104,4 +2121,3 @@ class _BalancePanelState extends State<_BalancePanel> {
     );
   }
 }
-

@@ -46,8 +46,17 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> saveTransactions(List<TransactionsCompanion> items) async {
-    await batch((batch) {
-      batch.insertAll(transactions, items, mode: InsertMode.insertOrReplace);
+    await transaction(() async {
+      await delete(transactions).go();
+      if (items.isNotEmpty) {
+        await batch((batch) {
+          batch.insertAll(
+            transactions,
+            items,
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
     });
   }
 

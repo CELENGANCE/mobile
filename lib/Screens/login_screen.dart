@@ -1,5 +1,3 @@
-import 'package:flutter_svg/flutter_svg.dart';
-
 import '../theme/app_background.dart';
 import '../theme/app_colors.dart';
 
@@ -73,43 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               password: passwordController.text,
             );
 
-      final loginName = authResult.name.trim().isNotEmpty
-          ? authResult.name.trim()
-          : fullName.isNotEmpty
-          ? fullName
-          : 'Celengance';
-
-      final token = await ApiService.readToken();
-
-      ref
-          .read(authProvider.notifier)
-          .setAuth(
-            token: token ?? '',
-            name: loginName,
-            onboardingCompleted: authResult.onboardingCompleted,
-          );
-
-      await ref.read(transactionsProvider.notifier).loadFromApi();
-      await ref.read(goalsProvider.notifier).loadFromApi();
-      await NotificationService.instance.refresh();
-
-      if (!mounted) return;
-
-      final destination = authResult.onboardingCompleted
-          ? DashboardScreen(
-              name: loginName,
-              goal: 'Dashboard',
-              price: '0',
-              duration: '1',
-              income: '0',
-              daily: '0',
-            )
-          : const GoalInputScreen();
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => destination),
-      );
+      await _completeAuthentication(authResult);
     } catch (exception) {
       if (mounted) {
         final message = exception.toString().replaceFirst('Exception: ', '');
@@ -131,6 +93,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         setState(() => loading = false);
       }
     }
+  }
+
+  Future<void> _completeAuthentication(LoginResult authResult) async {
+    final loginName = authResult.name.trim().isNotEmpty
+        ? authResult.name.trim()
+        : fullName.isNotEmpty
+        ? fullName
+        : 'Celengance';
+
+    final token = await ApiService.readToken();
+    ref
+        .read(authProvider.notifier)
+        .setAuth(
+          token: token ?? '',
+          name: loginName,
+          onboardingCompleted: authResult.onboardingCompleted,
+        );
+
+    await ref.read(transactionsProvider.notifier).clearLocalTransactions();
+    ref.read(goalsProvider.notifier).clear();
+    await Future.wait([
+      ref.read(transactionsProvider.notifier).loadFromApi(),
+      ref.read(goalsProvider.notifier).loadFromApi(),
+    ]);
+    await NotificationService.instance.refresh();
+    if (!mounted) return;
+
+    final destination = authResult.onboardingCompleted
+        ? DashboardScreen(
+            name: loginName,
+            goal: 'Dashboard',
+            price: '0',
+            duration: '1',
+            income: '0',
+            daily: '0',
+          )
+        : const GoalInputScreen();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+    );
   }
 
   @override
@@ -168,8 +171,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SvgPicture.asset(
-                              'assets/images/celengance_icon.svg',
+                            Image.asset(
+                              'assets/images/celengance_brand.webp',
                               width: 32,
                               height: 32,
                               fit: BoxFit.contain,
@@ -274,7 +277,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               credentialError = false;
                                             });
                                           }),
-                                          _modeButton('Register', !signIn, () {
+                                          _modeButton('Sign Up', !signIn, () {
                                             if (loading) return;
                                             setState(() {
                                               signIn = false;
@@ -478,69 +481,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   ),
 
-                                  if (signIn) ...[
-                                    const SizedBox(height: 22),
-
-                                    // OR CONTINUE WITH
-                                    const Row(
-                                      children: [
-                                        Expanded(
-                                          child: Divider(
-                                            color: AppColors.border,
-                                            thickness: 1,
-                                          ),
-                                        ),
-
-                                        Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                          ),
-                                          child: Text(
-                                            'Or Continue With',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                        ),
-
-                                        Expanded(
-                                          child: Divider(
-                                            color: AppColors.border,
-                                            thickness: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-
-                                    const SizedBox(height: 14),
-
-                                    // GOOGLE SIGN IN
-                                    Center(
-                                      child: SizedBox(
-                                        width: 48,
-                                        height: 48,
-                                        child: OutlinedButton(
-                                          onPressed: null,
-                                          style: OutlinedButton.styleFrom(
-                                            padding: EdgeInsets.zero,
-                                            backgroundColor: Colors.white,
-                                            disabledBackgroundColor:
-                                                Colors.white,
-                                            side: const BorderSide(
-                                              color: AppColors.border,
-                                            ),
-                                            shape: const CircleBorder(),
-                                          ),
-                                          child: SvgPicture.asset(
-                                            'assets/images/google_logo.svg',
-                                            width: 23,
-                                            height: 23,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                  const SizedBox(height: 22),
                                 ],
                               ),
                             ),

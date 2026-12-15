@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import 'login_screen.dart';
 
@@ -65,7 +65,7 @@ class _LandingScreenState extends State<LandingScreen>
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // Mint radial blur ellipse — top-right
+          // Mint radial blur ellipse â€” top-right
           Positioned(
             top: -80,
             right: -80,
@@ -96,24 +96,11 @@ class _LandingScreenState extends State<LandingScreen>
                         children: [
                           Row(
                             children: [
-                              // Logo mark: dark green circle with ✦ text
-                              Container(
+                              Image.asset(
+                                'assets/images/celengance_brand.webp',
                                 width: 36,
                                 height: 36,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF0B2B16),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Center(
-                                  child: Text(
-                                    '✦',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      height: 1,
-                                    ),
-                                  ),
-                                ),
+                                fit: BoxFit.contain,
                               ),
 
                               const SizedBox(width: 10),
@@ -211,7 +198,7 @@ class _LandingScreenState extends State<LandingScreen>
                               ),
                             );
                           },
-                          child: const Text('Start Planning →'),
+                          child: const Text('Start Planning â†’'),
                         ),
                       ),
 

@@ -24,24 +24,11 @@ class DashboardSidebar extends StatelessWidget {
 
           Row(
             children: [
-              Container(
+              Image.asset(
+                'assets/images/celengance_brand.webp',
                 width: 40,
-
                 height: 40,
-
-                decoration: BoxDecoration(
-                  color: const Color(0xff063B1E),
-
-                  borderRadius: BorderRadius.circular(12),
-                ),
-
-                child: const Icon(
-                  Icons.savings_rounded,
-
-                  color: Colors.white,
-
-                  size: 22,
-                ),
+                fit: BoxFit.contain,
               ),
 
               const SizedBox(width: 12),
