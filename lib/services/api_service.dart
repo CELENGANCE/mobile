@@ -11,12 +11,26 @@ class LoginResult {
   const LoginResult({required this.name, required this.onboardingCompleted});
 }
 
+typedef AuthTokenListener = Future<void> Function(String? token);
+
 class ApiService {
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
   static const String _deployedBaseUrl =
       'https://backend-celengance-production.up.railway.app/api';
+  static final Set<AuthTokenListener> _authTokenListeners = {};
+
+  static void addAuthTokenListener(AuthTokenListener listener) {
+    _authTokenListeners.add(listener);
+  }
+
+  static Future<void> _notifyAuthTokenChanged(String? token) async {
+    await Future.wait(
+      _authTokenListeners.map((listener) => listener(token)),
+    );
+  }
+
   static String get baseUrl {
     final configuredUrl = _configuredBaseUrl.isNotEmpty
         ? _configuredBaseUrl
@@ -72,7 +86,9 @@ class ApiService {
       '/auth/login',
       body: {'email': email, 'password': password},
     );
-    await SecureStorageService.saveToken(response['token'] as String);
+    final token = response['token'] as String;
+    await SecureStorageService.saveToken(token);
+    await _notifyAuthTokenChanged(token);
     final user = response['data'] as Map<String, dynamic>;
     return LoginResult(
       name: user['name'] as String? ?? '',
@@ -80,28 +96,16 @@ class ApiService {
     );
   }
 
-  static Future<void> logout() => SecureStorageService.clearToken();
+  static Future<void> logout() async {
+    await SecureStorageService.clearToken();
+    await _notifyAuthTokenChanged(null);
+  }
 
   static Future<List<Map<String, dynamic>>> getNotifications() async {
     final response = await _request('GET', '/notifications');
     final data = response['data'];
     if (data is! List) return [];
     return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
-  }
-
-  static Future<http.StreamedResponse> openNotificationStream(
-    http.Client client,
-  ) async {
-    final token = await SecureStorageService.readToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Not logged in');
-    }
-
-    final request =
-        http.Request('GET', Uri.parse('$baseUrl/notifications/stream'))
-          ..headers['Accept'] = 'text/event-stream'
-          ..headers['Authorization'] = 'Bearer $token';
-    return client.send(request);
   }
 
   static Future<LoginResult> register({
